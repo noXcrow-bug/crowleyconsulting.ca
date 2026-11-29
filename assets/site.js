@@ -219,7 +219,7 @@
     switch (a.who) {
       case "building": case "rental":
         if (a.b_count === "many") return { offer: "reassess", entry: "Discovery call" };
-        return { offer: "reassess", entry: a.b_record === "none" ? "Full-building DSS first" : "Year 1 setup" };
+        return { offer: "reassess", entry: a.b_record === "none" ? "Full-building DSS instead" : "Reassessment Takeover" };
       case "contractor": case "restoration": case "abatement": case "homeowner":
         return { offer: a.who, entry: "Book a site visit" };
       default: return { special: a.who };
