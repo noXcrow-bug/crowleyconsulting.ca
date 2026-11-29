@@ -216,21 +216,21 @@ def service_schema(name, desc, low):
 def ul(items): return "<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
 
 def reassess_table():
-    rows = "".join(f'<tr><th scope="row">Class {c}</th><td data-label="Floor area">{a}</td><td class="num" data-label="Year 1 setup">{"From " if c == "D" else ""}[[ra.setup.{c}]]</td><td class="num" data-label="Each year after">{"From " if c == "D" else ""}[[ra.annual.{c}]]</td></tr>'
+    rows = "".join(f'<tr><th scope="row">Class {c}</th><td data-label="Floor area">{a}</td><td class="num" data-label="Year 1: Reassessment Takeover">{"From " if c == "D" else ""}[[ra.setup.{c}]]</td><td class="num" data-label="Each year after">{"From " if c == "D" else ""}[[ra.annual.{c}]]</td></tr>'
         for c, a in (("A", "Under [[classA.m2]] m² [[[classA.ft2]] sq ft]"), ("B", "[[classA.m2]]–[[classB.m2]] m² [[[classA.ft2]]–[[classB.ft2]] sq ft]"), ("C", "[[classB.m2]]–[[classC.m2]] m² [[[classB.ft2]]–[[classC.ft2]] sq ft]"), ("D", "Over [[classC.m2]] m² [[[classC.ft2]] sq ft]")))
-    return f"""<div class="table-wrap stack"><table class="data"><thead><tr><th scope="col">Building</th><th scope="col">Floor area</th><th scope="col" class="num">Year 1 setup</th><th scope="col" class="num">Each year after</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="small" style="margin-top:12px">CAD before HST, per building. The Year 1 setup covers the whole first year, with no other fee that year. From the second year, the annual fee is billed once a year in advance.</p>"""
+    return f"""<div class="table-wrap stack"><table class="data"><thead><tr><th scope="col">Building</th><th scope="col">Floor area</th><th scope="col" class="num">Year 1: Reassessment Takeover</th><th scope="col" class="num">Each year after</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="small" style="margin-top:12px">CAD before HST, per building. Year 1 is a Reassessment Takeover of your existing survey, or our own full-building DSS if you buy one, never both; either covers the whole first year, with no other fee that year. From the second year, the annual fee is billed once a year in advance.</p>"""
 
-REASSESS_INC = ["Year 1: we build your asbestos record from your existing survey", "Every year: a walk-through of every recorded material, a condition rating and an updated record", "Written notices to occupants and to contractors working in the building", "Your register snapshot, refreshed after each change, with a PDF for the on-site binder"]
+REASSESS_INC = ["Year 1: we take over your existing survey and build your asbestos record from it, or our own full-building DSS becomes the record", "Every year: a walk-through of every recorded material, a condition rating and an updated record", "Written notices to occupants and to contractors working in the building", "Your register snapshot, refreshed after each change, with a PDF for the on-site binder"]
 def reassess_terms():
-    return ul(["The Year 1 setup covers the whole first year. From the second year the fee is paid a full year in advance.",
+    return ul(["The Reassessment Takeover, or our own full-building DSS, covers the whole first year: one or the other, never both. From the second year the fee is paid a full year in advance.",
      "It renews each year unless you cancel at least [[cancelDays]] days before the renewal date. There's no refund for part of a year, and it ends when the building is fully abated.",
-     "The setup builds the record from an existing survey. If there isn't a usable one, a full-building designated substance survey comes first, from [[from.full]] plus samples.",
+     "The Reassessment Takeover builds the record from an existing survey, with gap samples where it falls short of Table 1. If there isn't a usable one, a full-building designated substance survey replaces it, from [[from.full]] plus samples, and covers the first year.",
      "Designated substance surveys for projects are never included: a project triggers them, not the calendar. They're quoted when you need one.",
      "We never remove or abate anything and take no referral fees, so no result is shaped by someone with a stake in the job."])
 def start_steps():
     return """<div class="steps">
-<div class="step"><h3>Year 1 setup</h3><p>We turn your existing survey into your on-site asbestos record and register. The setup fee covers the whole first year.</p></div>
+<div class="step"><h3>Reassessment Takeover</h3><p>We take over your existing survey, check it on site, sample any gaps, and turn it into your on-site asbestos record and register. It covers the whole first year.</p></div>
 <div class="step"><h3>Record and register</h3><p>Your record becomes a register snapshot, refreshed after each change, that you can show an inspector or a contractor on a phone. <a href="register-example.html">See an example</a></p></div>
 <div class="step"><h3>Every year after</h3><p>A walk-through of every recorded material, condition ratings, an updated record and the notices, billed once a year in advance.</p></div></div>"""
 
@@ -590,8 +590,8 @@ QUIZ_PUBLIC = {
   "homeowner": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus [[sample]] a sample", "page": "contractors.html",
      "inc": ["We test only the materials your renovation will disturb", "Results in [[labDays]] business days", "A short letter with the result per material"]}},
  "entry": {
-  "Year 1 setup": "We build your asbestos record from your existing survey. The setup covers the whole first year, from [[from.reassess]] per building.",
-  "Full-building DSS first": "There's no usable survey yet, so the record starts with a full-building designated substance survey, from [[from.full]] plus samples. The Annual Reassessment then keeps it current.",
+  "Reassessment Takeover": "We take over your existing survey and build your asbestos record from it. The Reassessment Takeover covers the whole first year, from [[from.reassess]] per building, plus any gap samples.",
+  "Full-building DSS instead": "There's no usable survey yet, so the record starts with a full-building designated substance survey, from [[from.full]] plus samples. It covers the first year, so there's no Takeover; the Annual Reassessment keeps it current from year 2.",
   "Book a site visit": "Tell us the address and the materials, and we'll book the visit. Sites are usually visited within [[visitDays]] business days.",
   "Discovery call": "A 30-minute call to scope your buildings or jobs, followed by a written proposal."}}
 q = f"""<section class="hero"><div class="wrap">{crumbs((None, "Obligation Check"))}

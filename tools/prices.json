@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "stamp": {
-  "pb": "PB-2026.11g",
-  "guideRev": 366,
-  "syncedAt": "2026-11-26",
+  "pb": "PB-2026.11h",
+  "guideRev": 377,
+  "syncedAt": "2026-11-28",
   "source": "NCC Service Menu & Price Guide (NCC-011), https://claude.ai/artifact/84N2JjXRZs2aPDF4kX7niV",
   "how": "Generated from the Price Guide by claude/pricebook-build-v2.py. Never edit by hand; change the Guide first."
  },
@@ -26,11 +26,11 @@
   "reno": {
    "name": "Renovation-scope DSS (one work area)",
    "fee": {
-    "A": 1000,
-    "B": 1500,
-    "C": 2500,
+    "A": 1650,
+    "B": 2500,
+    "C": 4150,
     "D": {
-     "from": 3500
+     "from": 5850
     }
    },
    "days": [
@@ -41,11 +41,11 @@
   "full": {
    "name": "Full-building DSS",
    "fee": {
-    "A": 1500,
-    "B": 2200,
-    "C": 3500,
+    "A": 2500,
+    "B": 3700,
+    "C": 5800,
     "D": {
-     "from": 5000
+     "from": 8300
     }
    },
    "days": [
@@ -56,11 +56,11 @@
   "predemo": {
    "name": "Pre-demolition DSS (destructive, building vacant)",
    "fee": {
-    "A": 1750,
-    "B": 2500,
-    "C": 4000,
+    "A": 2900,
+    "B": 4200,
+    "C": 6700,
     "D": {
-     "from": 6500
+     "from": 10800
     }
    },
    "days": [
@@ -194,19 +194,19 @@
  },
  "reassess": {
   "setup": {
-   "A": 1400,
-   "B": 2100,
-   "C": 3400,
+   "A": 2400,
+   "B": 3600,
+   "C": 5700,
    "D": {
-    "from": 4900
+    "from": 8200
    }
   },
   "annual": {
-   "A": 1300,
-   "B": 2000,
-   "C": 3300,
+   "A": 2000,
+   "B": 2950,
+   "C": 4650,
    "D": {
-    "from": 4800
+    "from": 6650
    }
   },
   "setupCoversYear1": true,
@@ -229,7 +229,7 @@
    2,
    3
   ],
-  "leadWipe": 950,
+  "leadWipe": null,
   "disturbance": 950,
   "invalidCredit": 100
  },
@@ -291,11 +291,11 @@
  "quoteValidDays": 30,
  "siteVisitDays": 5,
  "publicFrom": {
-  "reno": 1000,
-  "full": 1500,
-  "predemo": 1750,
+  "reno": 1650,
+  "full": 2500,
+  "predemo": 2900,
   "bulk": 450,
-  "reassess": 1400,
+  "reassess": 2400,
   "abatement": 2500,
   "clearance": 1200,
   "training": 1400,
@@ -312,6 +312,7 @@
   "training": "Asbestos Instruction & Training",
   "peer": "Peer Review",
   "disturbance": "Air sampling after a disturbance (non-clearance)",
-  "leadWipe": "Lead clearance wipe sampling"
+  "leadWipe": "Lead clearance wipe sampling",
+  "takeover": "Reassessment Takeover"
  }
 }
