@@ -2,8 +2,8 @@
  "schema": 2,
  "stamp": {
   "pb": "PB-2026.11h",
-  "guideRev": 377,
-  "syncedAt": "2026-11-28",
+  "guideRev": 383,
+  "syncedAt": "2026-12-01",
   "source": "NCC Service Menu & Price Guide (NCC-011), https://claude.ai/artifact/84N2JjXRZs2aPDF4kX7niV",
   "how": "Generated from the Price Guide by claude/pricebook-build-v2.py. Never edit by hand; change the Guide first."
  },
@@ -231,7 +231,13 @@
   ],
   "leadWipe": null,
   "disturbance": 950,
-  "invalidCredit": 100
+  "invalidCredit": 100,
+  "disturbanceDays": [
+   2,
+   3
+  ],
+  "mould": 1200,
+  "mouldExtra": 100
  },
  "training": {
   "type12": 2000,
@@ -313,6 +319,7 @@
   "peer": "Peer Review",
   "disturbance": "Air sampling after a disturbance (non-clearance)",
   "leadWipe": "Lead clearance wipe sampling",
-  "takeover": "Reassessment Takeover"
+  "takeover": "Reassessment Takeover",
+  "mould": "Post-remediation mould air testing"
  }
 }

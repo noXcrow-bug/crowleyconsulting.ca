@@ -43,10 +43,11 @@ PRODUCTS = [
  ("Annual Asbestos Reassessment Program", F["reassess"], "Keeping the O. Reg. 278/05 asbestos record current every year", "Year 1 builds the record; every year a walk-through, condition ratings, an updated record and notices", "Yearly", "building-owners.html"),
  ("Abatement Design & Oversight", F["abatement"], "Asbestos removal that needs a tender and someone on the owner's side", "Specification and tender package, site inspections, clearance and close-out", "Specification in [[abate.specDays]] business days", "services.html"),
  ("Clearance Air Testing", F["clearance"], "A Type 3 enclosure ready to come down", "Final visual inspection, air samples at the Table 3 count, rush lab analysis and a pass/fail certificate", "[[clr.days]] business days", "contractors.html"),
+ ("Post-remediation mould air testing", P["clearance"]["mould"], "A mould remediation finished and the area about to go back in use", "Visual check, 2 indoor and 1 outdoor spore-trap samples, rush lab analysis and a report comparing indoor with outdoor air", "[[clr.days]] business days", "contractors.html"),
  ("Asbestos Instruction & Training", F["training"], "Workers in Type 1 and Type 2 operations, or building staff who need awareness training", "On-site training with attendance records and certificates", "Half day or full day", "services.html"),
  ("Peer Review", F["peer"], "A second opinion on another firm's survey or abatement specification", "A written memo listing each gap, its risk and the fix, plus a follow-up call", "[[peer.daysAB]] or [[peer.daysCD]] business days", "services.html"),
 ]
-PKEY = ["reno", "full", "predemo", "bulk", "reassess", "abatement", "clearance", "training", "peer"]
+PKEY = ["reno", "full", "predemo", "bulk", "reassess", "abatement", "clearance", "mould", "training", "peer"]
 
 def money(n): return "${:,.0f}".format(n)
 
@@ -487,6 +488,11 @@ c = segment_hero("Contractors", "Testing and clearance for contractors",
 {price_rows([("Enclosure 10 m² [108 sq ft] or less, 2 air samples", "[[clr.small]]", "[[clr.days]] business days"), ("Enclosure over 10 m² and under 500 m² [5,382 sq ft], 3 air samples", "[[clr.mid]]", "[[clr.days]] business days"),
   ("Enclosure 500 m² [5,382 sq ft] or more, 5 air samples", "[[clr.large]]", "[[clr.days]] business days"), ("Re-test after a failed clearance", "Same price", "[[clr.days]] business days")])}
 </tbody></table></div>
+<div class="table-wrap stack" style="margin-top:18px"><table class="data"><thead><tr><th scope="col">Post-remediation mould air testing</th><th scope="col" class="num">Price</th><th scope="col">Results</th></tr></thead><tbody>
+{price_rows([("Visual check, 2 indoor and 1 outdoor spore-trap samples, report", "[[mould]]", "[[clr.days]] business days"), ("Each extra indoor sample", "[[mould.extra]]", ""),
+  ("Re-test if the result isn't consistent with outdoor air", "Same price", "[[clr.days]] business days")])}
+</tbody></table></div>
+<p class="small" style="margin-top:12px">There is no Canadian or Ontario numeric limit for mould in air, so each indoor sample is compared with outdoor air taken the same day. Air results don't replace the visual inspection.</p>
 <p class="small" style="margin-top:12px">CAD before HST. Samples are billed on top of the visit fee. Rush sample prices are double the standard sample price. Minimum charge for any site visit: [[minVisit]].</p>
 </div></section>
 
@@ -584,7 +590,7 @@ QUIZ_PUBLIC = {
   "contractor": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus [[sample]] a sample", "page": "contractors.html",
      "inc": ["Testing of the materials your work will disturb, with chain of custody", "A short letter: the result per material, photos, and the work classification if positive", "Results in [[labDays]] business days", "Unexpected-find call-out the same or next business day: [[bulk.callout]] plus [[rush.sample]] a sample, results in [[rushDays]] business days"]},
   "restoration": {"name": "Unexpected-find call-out", "price": P["bulkSampling"]["callout"], "unit": "for the visit, plus [[rush.sample]] a sample at rush", "page": "contractors.html",
-     "inc": ["Same or next business day", "Rush lab results in [[rushDays]] business days", "Air sampling after a disturbance from [[clr.disturb]]", "Clearance air testing from [[clr.small]] when a Type 3 enclosure comes down"]},
+     "inc": ["Same or next business day", "Rush lab results in [[rushDays]] business days", "Air sampling after a disturbance from [[clr.disturb]]", "Clearance air testing from [[clr.small]] when a Type 3 enclosure comes down", "Post-remediation mould air testing from [[mould]]"]},
   "abatement": {"name": "Clearance Air Testing", "price": F["clearance"], "unit": "per event, by enclosure size", "page": "contractors.html",
      "inc": ["Final visual inspection", "Air samples at the Table 3 count for the enclosure size", "Rush lab analysis, results in [[clr.days]] business days", "Pass/fail certificate formatted for posting; our fee doesn't depend on the result"]},
   "homeowner": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus [[sample]] a sample", "page": "contractors.html",
