@@ -2,7 +2,7 @@
  "schema": 2,
  "stamp": {
   "pb": "PB-2026.11h",
-  "guideRev": 380,
+  "guideRev": 383,
   "syncedAt": "2026-12-01",
   "source": "NCC Service Menu & Price Guide (NCC-011), https://claude.ai/artifact/84N2JjXRZs2aPDF4kX7niV",
   "how": "Generated from the Price Guide by claude/pricebook-build-v2.py. Never edit by hand; change the Guide first."
@@ -232,6 +232,10 @@
   "leadWipe": null,
   "disturbance": 950,
   "invalidCredit": 100,
+  "disturbanceDays": [
+   2,
+   3
+  ],
   "mould": 1200,
   "mouldExtra": 100
  },
