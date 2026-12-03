@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "stamp": {
-  "pb": "PB-2026.11i",
-  "guideRev": 389,
-  "syncedAt": "2026-12-01",
+  "pb": "PB-2026.11j",
+  "guideRev": 420,
+  "syncedAt": "2026-12-02",
   "source": "NCC Service Menu & Price Guide (NCC-011), https://claude.ai/artifact/84N2JjXRZs2aPDF4kX7niV",
   "how": "Generated from the Price Guide by claude/pricebook-build-v2.py. Never edit by hand; change the Guide first."
  },
@@ -222,24 +222,24 @@
   "package": 6000
  },
  "clearance": {
-  "small": 1200,
-  "mid": 1500,
-  "large": 2000,
+  "small": 1750,
+  "mid": 2000,
+  "large": 2750,
   "days": [
    2,
    3
   ],
   "leadWipe": null,
-  "disturbance": 1200,
+  "disturbance": 1500,
   "invalidCredit": 100,
   "disturbanceDays": [
    2,
    3
   ],
   "disturbanceIncl": 3,
-  "disturbanceExtra": 125,
-  "mould": 1200,
-  "mouldExtra": 100
+  "disturbanceExtra": 220,
+  "mould": 1800,
+  "mouldExtra": 250
  },
  "training": {
   "type12": 2000,
@@ -305,7 +305,7 @@
   "bulk": 450,
   "reassess": 2400,
   "abatement": 2500,
-  "clearance": 1200,
+  "clearance": 1750,
   "training": 1400,
   "peer": 1200
  },
