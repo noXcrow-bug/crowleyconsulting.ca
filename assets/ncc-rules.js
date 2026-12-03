@@ -12,12 +12,13 @@
    - Lab: results come back in the lab's turnaround from receipt and a renovation-scope survey takes its Guide turnaround start to finish.
      Rush is a paid option at double the sample price (pb.rush.days business days). All numbers come from the price list the page
      passes in (schema 2: pb.labDays, pb.dss.reno.days, pb.rush.days): none are typed here.
+   - R-2026.12a (2026-12-03, decision 136): the Bulk Material Sampling hint no longer promises a Type 1/2/3 classification (letter with results and photos).
    - R-2026.11j (2026-11-25, decision 81): the wording hint no longer says "judged by sight".
    - R-2026.11i (2026-11-24, PB-2026.11g, decision 64): products are reno | full | predemo | bulk. Retired: programs, Pass, member rates, limited sampling visit, DSS update and asbestos building survey.
    window.NCC_RULES = { version, TRIGGERS, ROLES, USES, REPORTS, AREAS, SCALES, SEGMENT, era, cls, bizDaysUntil, route, fromIntake, recommend, flags, summary } */
 (function (root) {
   "use strict";
-  const version = "R-2026.11j";
+  const version = "R-2026.12a";
 
   const TRIGGERS = [
     ["reno", "Renovation or repairs"], ["demo", "Demolition"], ["claim", "Insurance claim / restoration (fire, flood, mould)"],
@@ -106,7 +107,7 @@
     if (key === "predemo") { why = "Demolition needs a destructive pre-demolition survey, even if there's a recent report."; say = "For demolition we do a destructive survey: we open up walls, floors and ceilings so nothing is missed."; }
     else if (key === null && a.report === "current") { key = "review"; why = "They say they have a current report that covers this work. Read it before selling anything."; say = "Send me a copy of your report. If it covers this work, you may not need much from us."; }
     else if (key === null) { key = "simple"; why = "Newer building and work that won't open up materials: likely a short list. The owner still needs one before work starts."; say = "This one should be simple, but the owner still needs the list before the contract is signed."; }
-    else if (key === "bulk") { why = "A house renovation: test or presume each material the work touches (Bulk Material Sampling). Letter with results and the Type 1/2/3 classification; not a designated substance list. Homeowner pays."; say = "For a house, we only test the materials your renovation will disturb."; }
+    else if (key === "bulk") { why = "A house renovation: test or presume each material the work touches (Bulk Material Sampling). Letter with results and photos; not a designated substance list. Homeowner pays."; say = "For a house, we only test the materials your renovation will disturb."; }
     else if (key === "full") { why = a.trigger === "sale" ? "A sale or refinance: a full-building DSS covers every designated substance for the buyer or lender." : "They want to know what's in the building: a full-building DSS answers it and becomes the list when work is planned."; say = "A survey tells you what's in the building and becomes your list when work is planned."; }
     else { why = a.report === "old" || a.report === "partial" ? "Their report is old or doesn't cover this work: a renovation-scope survey of the work area replaces it (OHSA s.30). Offer a peer review if they want the old report checked first." : a.trigger === "tender" ? "Tender documents need the designated substance list for the work (OHSA s.30)." : r.level === 1 ? "Nothing on file covers work that opens up this building: the work area needs sampling (OHSA s.30)." : "The work area needs a designated substance list before work starts (OHSA s.30)."; say = "We survey just the areas your project touches, and you get the report the contractor needs."; }
     if (e === "new" && !["review", "simple"].includes(key)) why += " Built 1990 or later: still needs it, but expect fewer suspect materials, so a smaller sample estimate.";
