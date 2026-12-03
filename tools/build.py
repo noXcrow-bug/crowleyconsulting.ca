@@ -39,7 +39,7 @@ PRODUCTS = [
  ("Renovation-scope DSS", F["reno"], "Renovation, repair or a tender for one work area", "All 11 designated substances in the work area, ready to attach to the tender", "[[ta.reno]] business days", "designated-substance-survey.html"),
  ("Full-building DSS", F["full"], "Acquisition, capital planning, several projects in one building, or no survey on file", "All 11 designated substances across the whole building: the master reference for later projects", "[[ta.full]] business days", "designated-substance-survey.html"),
  ("Pre-demolition DSS", F["predemo"], "A vacant building coming down, or a demolition permit", "A destructive survey of every space so materials can come out before demolition", "[[ta.predemo]] business days", "designated-substance-survey.html"),
- ("Bulk Material Sampling", F["bulk"], "A few specific materials before drilling or cutting, or a find mid-job", "Sampling, lab analysis and a short letter: the result per material, photos, and the work classification if positive", "[[labDays]] business days; [[rushDays]] on a call-out", "contractors.html"),
+ ("Bulk Material Sampling", F["bulk"], "A few specific materials before drilling or cutting, or a find mid-job", "Sampling, lab analysis and a short letter: the result per material and photos", "[[labDays]] business days; [[rushDays]] on a call-out", "contractors.html"),
  ("Annual Asbestos Reassessment Program", F["reassess"], "Keeping the O. Reg. 278/05 asbestos record current every year", "Year 1 builds the record; every year a walk-through, condition ratings, an updated record and notices", "Yearly", "building-owners.html"),
  ("Abatement Design & Oversight", F["abatement"], "Asbestos removal that needs a tender and someone on the owner's side", "Specification and tender package, site inspections, clearance and close-out", "Specification in [[abate.specDays]] business days", "services.html"),
  ("Clearance Air Testing", F["clearance"], "A Type 3 enclosure ready to come down", "Final visual inspection, air samples at the Table 3 count, rush lab analysis and a pass/fail certificate", "[[clr.days]] business days", "contractors.html"),
@@ -469,7 +469,7 @@ c = segment_hero("Contractors", "Testing and clearance for contractors",
 <p>Testing before you price the job moves that find to the quote, where the owner pays for it.</p></div>
 <div class="duty"><h3>What we do for contractors</h3>{ul([
  "Bulk Material Sampling: we test the few materials your work will disturb, with chain of custody and accredited lab analysis.",
- "A short letter report for each job: the result per material, photos, and the work classification if a result is positive.",
+ "A short letter report for each job: the result per material and photos.",
  "An unexpected-find call-out the same or next business day when work uncovers suspect material, with rush lab results in [[rushDays]] business days.",
  "Written interim instructions on site if the job can't wait for results: leave the suspect materials alone, or proceed treating them as asbestos.",
  "Clearance air testing for Type 3 enclosures, sold directly to abatement contractors.",
@@ -551,7 +551,7 @@ s = f"""<section class="hero"><div class="wrap">{crumbs((None, "Reports and pric
 {ul(["No deposit. For a survey or a sampling visit, the fee and samples are invoiced as soon as the samples are taken, so you can pay while the lab works; any extra layers the lab finds are invoiced once every result is in. The report is released once both are paid. Every invoice is due in [[paymentDays]] days. The Annual Reassessment is billed a year in advance.",
      "Minimum charge for any site visit: [[minVisit]] before HST.",
      "Travel is free within [[freeKm]] km [[[freeMi]] mi] of Riverside Dr. and Ouellette Ave. (downtown Windsor). Beyond that, [[perKm]] a km for each km past [[freeKm]], counted both ways, by road.",
-     "After-hours or weekend fieldwork, only at your request: +[[afterHours]] on the fieldwork portion.",
+     "After-hours or weekend fieldwork, only at your request: +[[afterHours]] on the report or visit fee and the professional part of each sample (not the lab's charge), or on the whole price of an air test.",
      "A job that needs an overnight stay: [[overnight]] a night for hotel and meals.",
      "Quotes are valid for [[quoteValidDays]] days."])}</div>
 <div class="prose"><h2>Add-ons</h2>
@@ -588,7 +588,7 @@ QUIZ_PUBLIC = {
   "reassess": {"name": "Annual Asbestos Reassessment", "price": F["reassess"], "unit": "for the first year, per building, priced by size", "page": "building-owners.html",
      "inc": REASSESS_INC + ["From the second year, the annual fee is billed once a year in advance"]},
   "contractor": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus [[sample]] a sample", "page": "contractors.html",
-     "inc": ["Testing of the materials your work will disturb, with chain of custody", "A short letter: the result per material, photos, and the work classification if positive", "Results in [[labDays]] business days", "Unexpected-find call-out the same or next business day: [[bulk.callout]] plus [[rush.sample]] a sample, results in [[rushDays]] business days"]},
+     "inc": ["Testing of the materials your work will disturb, with chain of custody", "A short letter: the result per material and photos", "Results in [[labDays]] business days", "Unexpected-find call-out the same or next business day: [[bulk.callout]] plus [[rush.sample]] a sample, results in [[rushDays]] business days"]},
   "restoration": {"name": "Unexpected-find call-out", "price": P["bulkSampling"]["callout"], "unit": "for the visit, plus [[rush.sample]] a sample at rush", "page": "contractors.html",
      "inc": ["Same or next business day", "Rush lab results in [[rushDays]] business days", "Air sampling after a disturbance from [[clr.disturb]]", "Clearance air testing from [[clr.small]] when a Type 3 enclosure comes down", "Post-remediation mould air testing from [[mould]]"]},
   "abatement": {"name": "Clearance Air Testing", "price": F["clearance"], "unit": "per event, by enclosure size", "page": "contractors.html",
@@ -841,7 +841,7 @@ topic_page("designated-substance-survey.html",
 <p class="small" style="margin-top:12px">Class A is under [[classA.m2]] m² [[[classA.ft2]] sq ft], Class B up to [[classB.m2]] m² [[[classB.ft2]] sq ft], Class C up to [[classC.m2]] m² [[[classC.ft2]] sq ft], and Class D anything larger. Samples are extra. Your quote gives the report fee and an estimated number of samples in writing, and we ask before going over that estimate.</p>"""),
    ("How a survey runs", ul([
       "<strong>Quote:</strong> send the address, year built, floor area and the planned work. We confirm the report fee and the estimated samples in writing.",
-      "<strong>Fieldwork:</strong> scheduled around your tenants or production. After-hours or weekend fieldwork at your request is +[[afterHours]] on the fieldwork portion.",
+      "<strong>Fieldwork:</strong> scheduled around your tenants or production. After-hours or weekend fieldwork at your request is +[[afterHours]] on the report fee and the professional part of each sample (not the lab's charge).",
       "<strong>Lab:</strong> results in [[labDays]] business days from when the lab receives the samples, or [[rushDays]] on rush at double the sample price.",
       "<strong>Invoices:</strong> the report fee and samples as soon as the samples are taken, any extra layers once the results are in. The report is released once both are paid. No deposit."]) + INDEPENDENT)],
   [("What is a designated substance survey?", "A survey that identifies which of Ontario's 11 designated substances are in a building or work area, where they are and how much there is, so the owner can give the list to contractors before a project. Asbestos, lead, mercury and silica are the ones usually found in buildings."),
@@ -881,7 +881,7 @@ topic_page("commercial-asbestos-survey.html",
    ("Surveying a building that's open", ul([
       "We work around tenants, shifts and production, and book mechanical rooms, roofs and ceiling spaces with your maintenance staff.",
       "Samples are small. Each spot is wetted, sealed and patched, and labelled where it was taken.",
-      "After-hours or weekend fieldwork at your request is +[[afterHours]] on the fieldwork portion of the fee.",
+      "After-hours or weekend fieldwork at your request is +[[afterHours]] on the report fee and the professional part of each sample (not the lab's charge).",
       "Areas we can't get into are named in the report. Materials there that could contain asbestos are treated as asbestos-containing until they're inspected, so nobody assumes they match the rooms we did see."])),
    ("What we need to quote", ul([
       "The address, the year it was built and any additions",
