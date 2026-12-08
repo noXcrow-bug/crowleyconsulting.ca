@@ -36,7 +36,7 @@ V = {
  "abate.spec": money(P["abatement"]["spec"]), "abate.specDays": str(P["abatement"]["specDays"][0]), "abate.visit": money(P["abatement"]["visit"]), "abate.package": money(P["abatement"]["package"]),
  "clr.small": money(CL["small"]), "clr.mid": money(CL["mid"]), "clr.large": money(CL["large"]), "clr.days": rng(CL["days"]),
  "clr.disturb": money(CL["disturbance"]),
- "mould": money(CL["mould"]), "mould.extra": money(CL["mouldExtra"]),  # post-remediation mould air testing (decision 115)  # lead wipes: no price until the lab's lead rate is confirmed (decision 109)
+ "mould": money(CL["mould"]), "mould.extra": money(CL["mouldExtra"]), "mould.in": str(CL["mouldIncl"]), "mould.out": str(CL["mouldOut"]),  # post-remediation mould air testing (decision 115); what it covers (decision 152)  # lead wipes: no price until the lab's lead rate is confirmed (decision 109)
  "train.t12": money(P["training"]["type12"]), "train.t12max": str(P["training"]["type12Max"]), "train.aware": money(P["training"]["awareness"]), "train.awaremax": str(P["training"]["awarenessMax"]),
  "peer.daysAB": str(PR["deskDays"]["A"][0]), "peer.daysCD": str(PR["deskDays"]["C"][0]),
 }
