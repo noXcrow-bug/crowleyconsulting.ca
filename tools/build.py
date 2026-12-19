@@ -33,8 +33,8 @@ ASSET_V = hashlib.sha1(b"".join(open(os.path.join(ROOT, "assets", f), "rb").read
 # The website quotes the Guide's public prices only (products 1-5, 7, 8 and the add-ons). Product 6 and the Guide's
 # "pricing assumptions" are never published (PB-2026.11g, decision 59).
 PRICE_BOOK = P["stamp"]["pb"]
-F = NUM["from"]
-# (name, from price, when you need it, what you get, turnaround, page)
+F = NUM["from"]   # only the public starting prices (PUBLIC_PRICES in tools/prices.py); None = "By quote"
+# (name, starting price or None, when you need it, what you get, turnaround, page)
 PRODUCTS = [
  ("Renovation-scope DSS", F["reno"], "Renovation, repair or a tender for one work area", "All 11 designated substances in the work area, ready to attach to the tender", "[[ta.reno]] business days", "designated-substance-survey.html"),
  ("Full-building DSS", F["full"], "Acquisition, capital planning, several projects in one building, or no survey on file", "All 11 designated substances across the whole building: the master reference for later projects", "[[ta.full]] business days", "designated-substance-survey.html"),
@@ -43,17 +43,18 @@ PRODUCTS = [
  ("Annual Asbestos Reassessment Program", F["reassess"], "Keeping the O. Reg. 278/05 asbestos record current every year", "Year 1 builds the record; every year a walk-through, condition ratings, an updated record and notices", "Yearly", "building-owners.html"),
  ("Abatement Design & Oversight", F["abatement"], "Asbestos removal that needs a tender and someone on the owner's side", "Specification and tender package, site inspections, clearance and close-out", "Specification in [[abate.specDays]] business days", "services.html"),
  ("Clearance Air Testing", F["clearance"], "A Type 3 enclosure ready to come down", "Final visual inspection, air samples at the Table 3 count, rush lab analysis and a pass/fail certificate", "[[clr.days]] business days", "contractors.html"),
- ("Post-remediation mould air testing", P["clearance"]["mould"], "A mould remediation finished and the area about to go back in use", "Visual check, [[mould.in]] indoor and [[mould.out]] outdoor spore-trap sample and 1 blank cassette, rush lab analysis and a report comparing indoor with outdoor air", "[[clr.days]] business days", "contractors.html"),
+ ("Post-remediation mould air testing", F["mould"], "A mould remediation finished and the area about to go back in use", "Visual check, [[mould.in]] indoor and [[mould.out]] outdoor spore-trap sample and 1 blank cassette, rush lab analysis and a report comparing indoor with outdoor air", "[[clr.days]] business days", "contractors.html"),
  ("Asbestos Instruction & Training", F["training"], "Workers in Type 1 and Type 2 operations, or building staff who need awareness training", "On-site training with attendance records and certificates", "Half day or full day", "services.html"),
  ("Peer Review", F["peer"], "A second opinion on another firm's survey or abatement specification", "A written memo listing each gap, its risk and the fix, plus a follow-up call", "[[peer.daysAB]] or [[peer.daysCD]] business days", "services.html"),
 ]
 PKEY = ["reno", "full", "predemo", "bulk", "reassess", "abatement", "clearance", "mould", "training", "peer"]
 
 def money(n): return "${:,.0f}".format(n)
+def start_price(p): return f"From {money(p)} plus\u00a0samples" if p else "By quote"
 
 # ---------------------------------------------------------------- page chrome
 NAV = [("building-owners.html", "Building owners"), ("landlords.html", "Landlords"), ("contractors.html", "Contractors"),
-       ("services.html", "Reports & prices"), ("contact.html", "Contact")]
+       ("services.html", "Reports & services"), ("contact.html", "Contact")]
 CITIES = [("asbestos-testing-windsor.html", "Windsor"), ("asbestos-testing-leamington.html", "Leamington"), ("asbestos-testing-chatham.html", "Chatham"),
           ("asbestos-testing-sarnia.html", "Sarnia"), ("asbestos-testing-london.html", "London")]
 TRIGGERS = [("designated-substance-survey.html", "Designated substance surveys"),
@@ -157,7 +158,7 @@ def footer(fname=""):
 <div><h4>Services</h4><ul>
 <li><a href="building-owners.html">Annual Asbestos Reassessment</a></li><li><a href="landlords.html">Landlords and condos</a></li>
 <li><a href="contractors.html">Testing and clearance for contractors</a></li><li><a href="designated-substance-survey.html">Designated substance surveys</a></li>
-<li><a href="commercial-asbestos-survey.html">Commercial buildings</a></li><li><a href="services.html">Reports and prices</a></li>
+<li><a href="commercial-asbestos-survey.html">Commercial buildings</a></li><li><a href="services.html">Reports and services</a></li>
 <li><a href="obligation-check.html">Obligation Check</a></li></ul></div>
 <div><h4>Where we work</h4><ul>{"".join(f'<li><a href="{h}">Asbestos testing in {t}</a></li>' for h, t in CITIES)}</ul></div>
 <div><h4>Guides and contact</h4><ul>{"".join(f'<li><a href="{h}">{t}</a></li>' for h, t, _ in GUIDES)}<li><a href="asbestos-in-commercial-buildings.html">Where asbestos hides</a></li><li><a href="designated-substances-ontario.html">The 11 designated substances</a></li>{contact}<li><a href="about.html">How we work</a></li></ul></div>
@@ -188,7 +189,7 @@ def page(fname, title, desc, body, active=None, schema=None, extra_js=""):
 
 DSS_CHECK = '<p class="dss-check"><a href="obligation-check.html#project">Not sure if your project needs a DSS? <strong>Check in 60 seconds</strong></a></p>'
 
-def cta(title="Find out what applies to you in two minutes.", text="Answer a few questions and the Obligation Check tells you which duties you carry, what fits and what the first step costs.", href="obligation-check.html"):
+def cta(title="Find out what applies to you in two minutes.", text="Answer a few questions and the Obligation Check tells you which duties you carry, what fits and what to do first.", href="obligation-check.html"):
     return f"""<section class="cta-band"><div class="wrap"><div><h2>{title}</h2><p>{text}</p></div>
 <div class="btn-row"><a class="btn" href="{href}">Take the Obligation Check</a><a class="btn ghost" href="contact.html#book" data-book>Book a call</a></div></div></section>"""
 
@@ -212,15 +213,14 @@ def faq(items):
 def service_schema(name, desc, low):
     return {"@context": "https://schema.org", "@type": "Service", "name": name, "description": desc, "provider": {"@id": BIZ_ID},
         "areaServed": ["Windsor, ON", "Essex County, ON", "Chatham-Kent, ON", "Sarnia-Lambton, ON", "London, ON"],
-        "offers": {"@type": "Offer", "priceCurrency": "CAD", "price": str(low), "description": f"From ${low:,} before HST"}}
+        **({"offers": {"@type": "Offer", "priceCurrency": "CAD", "price": str(low), "description": f"From ${low:,} before HST, plus samples"}} if low else {})}
 
 def ul(items): return "<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
 
-def reassess_table():
-    rows = "".join(f'<tr><th scope="row">Class {c}</th><td data-label="Floor area">{a}</td><td class="num" data-label="Year 1: Reassessment Takeover">{"From " if c == "D" else ""}[[ra.setup.{c}]]</td><td class="num" data-label="Each year after">{"From " if c == "D" else ""}[[ra.annual.{c}]]</td></tr>'
-        for c, a in (("A", "Under [[classA.m2]] m² [[[classA.ft2]] sq ft]"), ("B", "[[classA.m2]]–[[classB.m2]] m² [[[classA.ft2]]–[[classB.ft2]] sq ft]"), ("C", "[[classB.m2]]–[[classC.m2]] m² [[[classB.ft2]]–[[classC.ft2]] sq ft]"), ("D", "Over [[classC.m2]] m² [[[classC.ft2]] sq ft]")))
-    return f"""<div class="table-wrap stack"><table class="data"><thead><tr><th scope="col">Building</th><th scope="col">Floor area</th><th scope="col" class="num">Year 1: Reassessment Takeover</th><th scope="col" class="num">Each year after</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="small" style="margin-top:12px">CAD before HST, per building. Year 1 is a Reassessment Takeover of your existing survey, or our own full-building DSS if you buy one, never both; either covers the whole first year, with no other fee that year. From the second year, the annual fee is billed once a year in advance.</p>"""
+def reassess_pricing():
+    return """<div class="prose" style="max-width:820px"><p>The fee is set by the building's floor area, plus gap samples if the existing survey needs them. Send us the address, the floor area and any earlier reports. You get the fee for year one and for each year after in writing before you commit.</p>
+<p class="small">Year 1 is a Reassessment Takeover of your existing survey, or our own full-building DSS if you buy one, never both; either covers the whole first year, with no other fee that year. From the second year, the annual fee is billed once a year in advance.</p></div>
+<div class="btn-row" style="margin-top:18px"><a class="btn amber" href="contact.html">Ask for a quote</a></div>"""
 
 REASSESS_INC = ["Year 1: we take over your existing survey and build your asbestos record from it, or our own full-building DSS becomes the record", "Every year: a walk-through of every recorded material, a condition rating and an updated record", "Written notices to occupants and to contractors working in the building", "Your register snapshot, refreshed after each change, with a PDF for the on-site binder"]
 def reassess_terms():
@@ -329,7 +329,7 @@ home = f"""
 <div class="doors">
 <a class="door" href="building-owners.html"><h3>I own or manage a building</h3><p>Keep your asbestos record current every year, with notices sent and a register you can show an inspector.</p><span class="go">Annual Asbestos Reassessment{ICON["chev"]}</span></a>
 <a class="door" href="landlords.html"><h3>I rent out units or run a condo</h3><p>The same yearly record and notices for rental and condo buildings, plus a quick test before a suite is renovated.</p><span class="go">Records and suite testing{ICON["chev"]}</span></a>
-<a class="door" href="contractors.html"><h3>I'm about to open walls or floors</h3><p>Test the materials before you cut, a call-out when work uncovers something, and clearance air testing.</p><span class="go">Bulk Material Sampling, from [[bulk.visit]]{ICON["chev"]}</span></a>
+<a class="door" href="contractors.html"><h3>I'm about to open walls or floors</h3><p>Test the materials before you cut, a call-out when work uncovers something, and clearance air testing.</p><span class="go">Bulk Material Sampling, from [[bulk.visit]] plus samples{ICON["chev"]}</span></a>
 <a class="door" href="designated-substance-survey.html"><h3>I need a report for a project</h3><p>Designated substance surveys for renovation, tenders, purchases and demolition permits.</p><span class="go">Designated substance surveys{ICON["chev"]}</span></a>
 </div></div></section>
 
@@ -368,16 +368,16 @@ home = f"""
 <p><a href="about.html">How we work</a></p></div>
 <div class="prose"><h2>All 11 designated substances</h2>
 <p>Asbestos, lead, mercury and silica turn up in buildings. Isocyanates, benzene, vinyl chloride, acrylonitrile, arsenic, ethylene oxide and coke oven emissions are mostly found in industrial processes. A pre-project list has to consider all of them, so every survey we write does.</p>
-<p><a href="designated-substances-ontario.html">Where each one turns up</a> · <a href="services.html">See reports and prices</a></p></div>
+<p><a href="designated-substances-ontario.html">Where each one turns up</a> · <a href="services.html">See reports and services</a></p></div>
 </div></section>
 """ + cta()
 HOME_FAQ, HOME_FAQ_SCHEMA = faq([
  ("What are Ontario's designated substances?", "There are 11: acrylonitrile, arsenic, asbestos, benzene, coke oven emissions, ethylene oxide, isocyanates, lead, mercury, silica and vinyl chloride. Asbestos, lead, mercury and silica are the ones usually found in buildings."),
  ("How often does a building owner have to update the asbestos record?", "At least once every 12 months, and whenever new information comes to light, under O. Reg. 278/05. The record has to be kept on the premises."),
  ("Who is responsible for the designated substance list before a renovation?", "The project owner. Under section 30 of the Occupational Health and Safety Act, the owner lists every designated substance in the work area before the project begins and includes the list in the tender."),
- ("How much does it cost?", "Designated substance surveys start at [[from.reno]] for one work area and [[from.full]] for a whole building, plus samples at [[sample]] each. Testing a few materials starts at [[bulk.visit]] for the visit, plus samples. The Annual Asbestos Reassessment starts at [[from.reassess]] for the first year. All prices are CAD before HST."),
+ ("How much does it cost?", "Designated substance surveys start at [[from.reno]] for one work area and [[from.full]] for a whole building, plus samples. Testing a few materials starts at [[bulk.visit]] for the visit, plus samples. Everything else is quoted for the job. You get the scope and price in writing before any work starts. Prices are CAD before HST."),
  ("Does the Annual Reassessment include my designated substance survey?", "No, on purpose. A survey is triggered by a project, not the calendar, so you'd be paying for it in years you don't need it. The reassessment keeps your record current; if you don't have a usable survey yet, a full-building survey comes first."),
- ("How long do lab results take?", "[[labDays]] business days from when the lab receives the samples. Rush analysis takes [[rushDays]] business days, at double the sample price. If work can't wait, we leave written interim instructions on site."),
+ ("How long do lab results take?", "[[labDays]] business days from when the lab receives the samples. Rush analysis takes [[rushDays]] business days and costs extra. If work can't wait, we leave written interim instructions on site."),
  ("Do you remove asbestos?", "No. We are independent consultants: we survey, test, write specifications, oversee abatement and test the air, but we never remove or abate anything and take no referral fees.")])
 home = home.replace('<section class="section white"><div class="wrap split">\n<div class="prose"><h2>Independent, on purpose</h2>', HOME_FAQ.replace('class="section white"', 'class="section"') + '<section class="section white"><div class="wrap split">\n<div class="prose"><h2>Independent, on purpose</h2>', 1)
 page("index.html", "Asbestos & Designated Substance Consulting, Windsor ON", "Independent designated substance surveys, asbestos testing and annual asbestos reassessments in Windsor and southwestern Ontario. Surveys from [[from.reno]].", home, schema=[home_schema, site_schema, HOME_FAQ_SCHEMA])
@@ -398,20 +398,20 @@ b = segment_hero("Building owners", "Annual Asbestos Reassessment",
 </div></section>
 
 <section class="section"><div class="wrap">
-<div class="section-head"><h2>Prices by building size</h2></div>
-{reassess_table()}
+<div class="section-head"><h2>Priced for your building</h2></div>
+{reassess_pricing()}
 </div></section>
 
 <section class="section white"><div class="wrap split">
 <div class="prose"><h2>What's included</h2>{ul(REASSESS_INC)}
 <h3>What it isn't</h3>
-<p>A designated substance survey is triggered by a project: a renovation, a tender, a sale, a demolition. It isn't something you need every year, so it isn't in the yearly fee. When a project comes, we quote the survey for it. Staff awareness training is also booked separately, from [[train.aware]] a session.</p>
+<p>A designated substance survey is triggered by a project: a renovation, a tender, a sale, a demolition. It isn't something you need every year, so it isn't in the yearly fee. When a project comes, we quote the survey for it. Staff awareness training is also booked separately.</p>
 <p><a href="services.html">See the report menu</a></p></div>
 <div class="prose"><h2>How it works</h2>{start_steps()}
 <h3>Terms</h3>{reassess_terms()}</div>
 </div></section>
 """ + cta("Is your asbestos record within 12 months?", "The Obligation Check takes two minutes and tells you what your buildings need first.", "obligation-check.html#building")
-page("building-owners.html", "Annual Asbestos Reassessment | Ontario Asbestos Records", "Yearly asbestos record updates, notices and a register for building owners in southwestern Ontario. From [[from.reassess]] per building for the first year.", b, "building-owners.html", schema=service_schema("Annual Asbestos Reassessment Program", "Yearly O. Reg. 278/05 asbestos record reassessment in southwestern Ontario", F["reassess"]))
+page("building-owners.html", "Annual Asbestos Reassessment | Ontario Asbestos Records", "Yearly asbestos record updates, notices and a register for building owners in southwestern Ontario. Quoted by building size.", b, "building-owners.html", schema=service_schema("Annual Asbestos Reassessment Program", "Yearly O. Reg. 278/05 asbestos record reassessment in southwestern Ontario", F["reassess"]))
 
 # ---------------------------------------------------------------- landlords
 r = segment_hero("Landlords", "Asbestos records and suite testing for landlords and condos",
@@ -423,14 +423,14 @@ r = segment_hero("Landlords", "Asbestos records and suite testing for landlords 
  "List every designated substance in the work area before a renovation or repair project begins.",
  "Older suites also hide lead paint and mercury thermostats; the same check picks them up."])}</div>
 <div class="prose"><h2>Before a suite is renovated</h2>
-<p>Bulk Material Sampling tests the few materials your crew will disturb: a [[bulk.visit]] visit plus [[sample]] a sample, with the lab's analysis of the first layer included. Results take [[labDays]] business days, so book it before the tenant leaves.</p>
+<p>Bulk Material Sampling tests the few materials your crew will disturb: from [[bulk.visit]] for the visit, plus samples. Results take [[labDays]] business days, so book it before the tenant leaves.</p>
 <p>Already uncovered something? An unexpected-find call-out comes the same or next business day, with rush lab results in [[rushDays]] business days.</p>
 <p><a href="guide-suite-turnover-checklist.html">Get the suite turnover checklist</a></p></div>
 </div></section>
 
 <section class="section"><div class="wrap">
 <div class="section-head"><h2>The Annual Asbestos Reassessment</h2><p class="lede">The same yearly record, notices and register as every building, priced by the building's size.</p></div>
-{reassess_table()}
+{reassess_pricing()}
 </div></section>
 
 <section class="section white"><div class="wrap split">
@@ -459,7 +459,7 @@ page("employers.html", "Designated Substances at Work | O. Reg. 490/09", "What O
 
 # ---------------------------------------------------------------- contractors
 def price_rows(rows):
-    return "".join(f'<tr><th scope="row">{a}</th><td class="num" data-label="Price">{b}</td><td data-label="Results">{c}</td></tr>' for a, b, c in rows)
+    return "".join(f'<tr><th scope="row">{a}</th><td data-label="Price">{b}</td><td data-label="Results">{c}</td></tr>' for a, b, c in rows)
 c = segment_hero("Contractors", "Testing and clearance for contractors",
     "Test the materials before your crew cuts, get someone on site the same or next business day when work uncovers something, and book clearance air testing when a Type 3 enclosure is ready to come down.", "contractor") + f"""
 <section class="section white"><div class="wrap split">
@@ -479,21 +479,16 @@ c = segment_hero("Contractors", "Testing and clearance for contractors",
 </div></section>
 
 <section class="section"><div class="wrap">
-<div class="section-head"><h2>Prices</h2></div>
-<div class="table-wrap stack"><table class="data"><thead><tr><th scope="col">Bulk Material Sampling</th><th scope="col" class="num">Price</th><th scope="col">Results</th></tr></thead><tbody>
-{price_rows([("Scheduled visit", "[[bulk.visit]]", "[[labDays]] business days"), ("Each sample, first layer included", "[[sample]]", ""), ("Each extra layer in a sample", "[[layer]]", ""),
-  ("Unexpected-find call-out, same or next business day", "[[bulk.callout]]", "[[rushDays]] business days"), ("Each call-out sample, rush lab, first layer included", "[[rush.sample]]", ""), ("Each extra layer on a call-out sample", "[[rush.layer]]", "")])}
+<div class="section-head"><h2>Prices and results</h2></div>
+<div class="table-wrap stack"><table class="data"><thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Results</th></tr></thead><tbody>
+{price_rows([("Bulk Material Sampling, scheduled visit", start_price(F["bulk"]), "[[labDays]] business days"),
+  ("Unexpected-find call-out, same or next business day", "By quote", "[[rushDays]] business days"),
+  ("Clearance Air Testing for a Type 3 enclosure: visual inspection and 2, 3 or 5 air samples by enclosure size", "By quote", "[[clr.days]] business days"),
+  ("Post-remediation mould air testing: visual check, [[mould.in]] indoor and [[mould.out]] outdoor spore-trap sample, 1 blank cassette, report", "By quote", "[[clr.days]] business days")])}
 </tbody></table></div>
-<div class="table-wrap stack" style="margin-top:18px"><table class="data"><thead><tr><th scope="col">Clearance Air Testing</th><th scope="col" class="num">Price</th><th scope="col">Results</th></tr></thead><tbody>
-{price_rows([("Enclosure 10 m² [108 sq ft] or less, 2 air samples", "[[clr.small]]", "[[clr.days]] business days"), ("Enclosure over 10 m² and under 500 m² [5,382 sq ft], 3 air samples", "[[clr.mid]]", "[[clr.days]] business days"),
-  ("Enclosure 500 m² [5,382 sq ft] or more, 5 air samples", "[[clr.large]]", "[[clr.days]] business days"), ("Re-test after a failed clearance", "Same price", "[[clr.days]] business days")])}
-</tbody></table></div>
-<div class="table-wrap stack" style="margin-top:18px"><table class="data"><thead><tr><th scope="col">Post-remediation mould air testing</th><th scope="col" class="num">Price</th><th scope="col">Results</th></tr></thead><tbody>
-{price_rows([("Visual check, [[mould.in]] indoor and [[mould.out]] outdoor spore-trap sample, 1 blank cassette, report", "[[mould]]", "[[clr.days]] business days"), ("Each extra indoor sample", "[[mould.extra]]", ""),
-  ("Re-test if the result isn't consistent with outdoor air", "Same price", "[[clr.days]] business days")])}
-</tbody></table></div>
+<p class="small" style="margin-top:12px">CAD before HST. You get the price in writing before any work starts. A re-test after a failed clearance, or after a mould result that isn't consistent with outdoor air, is the same price as the first test.</p>
 <p class="small" style="margin-top:12px">There is no Canadian or Ontario numeric limit for mould in air, so each indoor sample is compared with outdoor air taken the same day. Air results don't replace the visual inspection.</p>
-<p class="small" style="margin-top:12px">CAD before HST. Samples are billed on top of the visit fee. Rush sample prices are double the standard sample price. Minimum charge for any site visit: [[minVisit]].</p>
+<div class="btn-row" style="margin-top:18px"><a class="btn amber" href="contact.html">Ask for a quote</a></div>
 </div></section>
 
 <section class="section white"><div class="wrap split">
@@ -510,61 +505,51 @@ c = segment_hero("Contractors", "Testing and clearance for contractors",
 <p><a href="guide-demolition-renovation-dss.html">Read the demolition and renovation DSS guide</a></p></div>
 </div></section>
 """ + cta("Know what's in the walls before your crew arrives.", "Book Bulk Material Sampling for your next job, or take the Obligation Check to see what fits.", "obligation-check.html#contractor")
-page("contractors.html", "Asbestos Testing & Clearance for Contractors | Windsor, ON", "Bulk Material Sampling before you cut, same- or next-day call-outs and Type 3 clearance air testing for contractors in southwestern Ontario. From [[bulk.visit]].", c, "contractors.html", schema=service_schema("Bulk Material Sampling", "Asbestos testing of specific materials for contractors in southwestern Ontario", F["bulk"]))
+page("contractors.html", "Asbestos Testing & Clearance for Contractors | Windsor, ON", "Bulk Material Sampling before you cut, same- or next-day call-outs and Type 3 clearance air testing in southwestern Ontario. From [[bulk.visit]] plus samples.", c, "contractors.html", schema=service_schema("Bulk Material Sampling", "Asbestos testing of specific materials for contractors in southwestern Ontario", F["bulk"]))
 
 # ---------------------------------------------------------------- services
 SVC_FAQ_HTML, SVC_FAQ_SCHEMA = faq([
- ("How much does a designated substance survey cost?", "Surveys start at [[from.reno]] for one work area, [[from.full]] for a whole building and [[from.predemo]] for a pre-demolition survey, by building size. Samples are added on top: [[sample]] each ([[sample.demo]] on a demolition survey), including lab analysis of the first layer, and [[layer]] for each extra layer. All prices are CAD before HST."),
+ ("How much does a designated substance survey cost?", "Surveys start at [[from.reno]] for one work area and [[from.full]] for a whole building, plus samples. Larger buildings and pre-demolition surveys are quoted. Your quote gives the report fee, the sample prices and an estimated number of samples in writing. Prices are CAD before HST."),
  ("Why is it priced per sample?", "The lab analyzes every layer in a sample, and buildings differ: a floor tile and its glue are two layers, a plastered wall can be three. Pricing per sample means you pay for what your building actually needs, and we ask before going over the top of the estimate on your quote."),
- ("How long does a survey take?", "A renovation-scope survey takes [[ta.reno]] business days, a full-building survey [[ta.full]] and a pre-demolition survey [[ta.predemo]], from the end of fieldwork. Lab results take [[labDays]] business days from when the lab receives the samples; rush takes [[rushDays]] business days at double the sample price."),
- ("Is there a minimum charge or travel fee?", "The minimum charge for a site visit is [[minVisit]] before HST. Travel is free within [[freeKm]] km [[[freeMi]] mi] of Riverside Dr. and Ouellette Ave. (downtown Windsor); beyond that it's [[perKm]] a km for each km past [[freeKm]], counted both ways, by road."),
+ ("How long does a survey take?", "A renovation-scope survey takes [[ta.reno]] business days, a full-building survey [[ta.full]] and a pre-demolition survey [[ta.predemo]], from the end of fieldwork. Lab results take [[labDays]] business days from when the lab receives the samples; rush takes [[rushDays]] business days and costs extra."),
+ ("Is there a minimum charge or travel fee?", "Small jobs carry a minimum site visit charge. Travel is free within [[freeKm]] km [[[freeMi]] mi] of Riverside Dr. and Ouellette Ave. (downtown Windsor); farther jobs have a travel charge. Anything that applies to your job is on the quote before you agree to it."),
  ("Do you do the asbestos removal?", "No. We write the abatement specification, review bids, inspect the work and test the air, including Type 3 clearance, but we never remove anything and take no referral fees."),
 ])
 SVC_SCHEMA = {"@context": "https://schema.org", "@type": "Service", "name": "Asbestos and designated substance services", "serviceType": "Designated substance survey",
   "provider": {"@id": BIZ_ID}, "areaServed": ["Windsor, ON", "Essex County, ON", "Chatham-Kent, ON", "Sarnia-Lambton, ON", "London, ON"],
   "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Service menu", "itemListElement": [
     {"@type": "Offer", "itemOffered": {"@type": "Service", "name": n, "description": g},
-     "priceSpecification": {"@type": "PriceSpecification", "minPrice": p, "priceCurrency": "CAD", "valueAddedTaxIncluded": False}} for n, p, w_, g, t, pg in PRODUCTS]}}
-def cls_row(label, key):
-    return f'<tr><th scope="row">{label}</th>' + "".join(f'<td class="num" data-label="Class {c}">{"From " if c == "D" else ""}[[{key}.{c}]]</td>' for c in "ABCD") + f'<td data-label="Turnaround">[[ta.{key}]] business days</td></tr>'
-s = f"""<section class="hero"><div class="wrap">{crumbs((None, "Reports and prices"))}
-<div class="hero-copy" style="max-width:860px"><h1>Reports and prices</h1>
-<p class="lede">Every survey covers Ontario's 11 designated substances and is priced as a report fee by building size, plus the samples taken. Samples are [[sample]] each ([[sample.demo]] on a demolition survey), and extra layers are [[layer]] each. Rush sample prices are double the standard sample price. These are starting prices: larger or more complex jobs are quoted above them.</p>{DSS_CHECK}</div></div></section>
+     **({"priceSpecification": {"@type": "PriceSpecification", "minPrice": p, "priceCurrency": "CAD", "valueAddedTaxIncluded": False}} if p else {})} for n, p, w_, g, t, pg in PRODUCTS]}}
+s = f"""<section class="hero"><div class="wrap">{crumbs((None, "Reports and services"))}
+<div class="hero-copy" style="max-width:860px"><h1>Reports and services</h1>
+<p class="lede">Every survey covers Ontario's 11 designated substances and is priced as a report fee by building size, plus the samples taken. You get the scope and price in writing before any work starts.</p>{DSS_CHECK}</div></div></section>
 <section class="section white"><div class="wrap">
 <div class="section-head"><h2>Service menu</h2></div>
-<div class="table-wrap stack"><table class="data wide"><thead><tr><th scope="col">Service</th><th scope="col">When you need it</th><th scope="col">What you get</th><th scope="col">Turnaround</th><th scope="col" class="num">From</th></tr></thead><tbody>
-{"".join(f'<tr><th scope="row"><a href="{pg}">{n}</a></th><td data-label="When you need it">{w_}</td><td data-label="What you get">{g}</td><td data-label="Turnaround">{t}</td><td class="num" data-label="From">{money(p)}</td></tr>' for n, p, w_, g, t, pg in PRODUCTS)}
+<div class="table-wrap stack"><table class="data wide"><thead><tr><th scope="col">Service</th><th scope="col">When you need it</th><th scope="col">What you get</th><th scope="col">Turnaround</th><th scope="col">Price</th></tr></thead><tbody>
+{"".join(f'<tr><th scope="row"><a href="{pg}">{n}</a></th><td data-label="When you need it">{w_}</td><td data-label="What you get">{g}</td><td data-label="Turnaround">{t}</td><td data-label="Price">{start_price(p)}</td></tr>' for n, p, w_, g, t, pg in PRODUCTS)}
 </tbody></table></div>
-<p class="small" style="margin-top:12px">CAD before HST ([[hst]]). Survey turnarounds are business days from the end of fieldwork and include the lab's [[labDays]] business days. We confirm the report fee and the estimated number of samples in writing before any work starts, and we ask before going over the top of that estimate.</p>
+<p class="small" style="margin-top:12px">CAD before HST ([[hst]]). Larger or more complex jobs are quoted above the starting prices. Survey turnarounds are business days from the end of fieldwork and include the lab's [[labDays]] business days. We confirm the report fee and the estimated number of samples in writing before any work starts, and we ask before going over the top of that estimate.</p>
 </div></section>
-<section class="section"><div class="wrap">
-<div class="section-head"><h2>Survey report fees by building size</h2><p class="lede">Class A is under [[classA.m2]] m² [[[classA.ft2]] sq ft], Class B up to [[classB.m2]] m² [[[classB.ft2]] sq ft], Class C up to [[classC.m2]] m² [[[classC.ft2]] sq ft], and Class D anything larger. Samples are extra.</p></div>
-<div class="table-wrap stack"><table class="data wide"><thead><tr><th scope="col">Survey</th><th scope="col" class="num">Class A</th><th scope="col" class="num">Class B</th><th scope="col" class="num">Class C</th><th scope="col" class="num">Class D</th><th scope="col">Turnaround</th></tr></thead><tbody>
-{cls_row("Renovation-scope DSS (one work area)", "reno")}{cls_row("Full-building DSS", "full")}{cls_row("Pre-demolition DSS (destructive, building vacant)", "predemo")}
-</tbody></table></div>
-</div></section>
-<section class="section white"><div class="wrap split">
-<div class="prose"><h2>Samples and layers</h2>
-<p>A sample is what we take from a material. The lab analyzes every layer in it: a floor tile and its glue are two layers, a plaster wall with a skim coat can be three. Each sample is [[sample]] ([[sample.demo]] on a demolition survey) and includes lab analysis of its first layer. Extra layers are [[layer]] each, billed per layer analyzed. Vermiculite samples are [[sample.verm]] each.</p>
-<p>Rush sample prices are double the standard sample price, extra layers included: a [[sample]] sample is [[rush.sample]] on rush, and a [[layer]] extra layer is [[rush.layer]]. Rush results take [[rushDays]] business days.</p>
+<section class="section"><div class="wrap split">
+<div class="prose"><h2>How samples are priced</h2>
+<p>A sample is what we take from a material. The lab analyzes every layer in it: a floor tile and its glue are two layers, a plaster wall with a skim coat can be three. Each sample price includes lab analysis of the first layer, and extra layers are billed per layer analyzed. Your quote lists the sample and layer prices and an estimated number of samples.</p>
+<p>Lab results take [[labDays]] business days. Rush results take [[rushDays]] business days and cost extra.</p>
 <h2>Terms</h2>
 {ul(["No deposit. For a survey or a sampling visit, the fee and samples are invoiced as soon as the samples are taken, so you can pay while the lab works; any extra layers the lab finds are invoiced once every result is in. The report is released once both are paid. Every invoice is due in [[paymentDays]] days. The Annual Reassessment is billed a year in advance.",
-     "Minimum charge for any site visit: [[minVisit]] before HST.",
-     "Travel is free within [[freeKm]] km [[[freeMi]] mi] of Riverside Dr. and Ouellette Ave. (downtown Windsor). Beyond that, [[perKm]] a km for each km past [[freeKm]], counted both ways, by road.",
-     "After-hours or weekend fieldwork, only at your request: +[[afterHours]] on the report or visit fee and the professional part of each sample (not the lab's charge), or on the whole price of an air test.",
-     "A job that needs an overnight stay: [[overnight]] a night for hotel and meals.",
+     "Travel is free within [[freeKm]] km [[[freeMi]] mi] of Riverside Dr. and Ouellette Ave. (downtown Windsor).",
+     "Some jobs carry other charges: the minimum site visit charge on small jobs, travel past [[freeKm]] km, an overnight stay, or after-hours or weekend fieldwork at your request. Any that apply are on your quote.",
      "Quotes are valid for [[quoteValidDays]] days."])}</div>
 <div class="prose"><h2>Add-ons</h2>
-{ul(["Other hazardous building materials (PCBs, ozone-depleting substances, mould) added to a survey: [[hazAddon]], any samples at the sample prices above.",
-     "Every report comes as a PDF, and each designated substance survey with one printed binder. A replacement binder is [[binder]]."])}
+{ul(["Other hazardous building materials (PCBs, ozone-depleting substances, mould) can be added to a survey.",
+     "Every report comes as a PDF, and each designated substance survey with one printed binder. Replacement binders are available."])}
 <h2>After the report</h2>
-<p>If materials have to come out, Abatement Design & Oversight puts someone on your side: a specification and tender package from [[abate.spec]], site inspection visits at [[abate.visit]] each, or the full package with three site visits, clearance and a close-out report from [[abate.package]]. Clearance air testing starts at [[clr.small]]. We never do the removal ourselves.</p>
+<p>If materials have to come out, Abatement Design & Oversight puts someone on your side: a specification and tender package, site inspection visits, or the full package with three site visits, clearance and a close-out report. We never do the removal ourselves.</p>
 <h2>Training and second opinions</h2>
-<p>On-site Type 1 and Type 2 instruction and training for up to [[train.t12max]] workers is [[train.t12]] a session; asbestos awareness for up to [[train.awaremax]] building staff is [[train.aware]]. A peer review of another firm's survey or specification starts at [[from.peer]].</p></div>
+<p>We run on-site Type 1 and Type 2 instruction and training for up to [[train.t12max]] workers a session, and asbestos awareness for up to [[train.awaremax]] building staff. We also peer review another firm's survey or specification.</p></div>
 </div></section>
 <section class="section white"><div class="wrap"><div class="section-head"><h2>Common jobs</h2></div>
-<div class="link-list">{"".join(f'<a href="{h}"><strong>{t}</strong><span>What it involves, what it costs and how long it takes</span></a>' for h, t in TRIGGERS)}</div></div></section>""" + SVC_FAQ_HTML + cta("Not sure which report you need?", "The Obligation Check points you to the right one, or send us the job details and we'll quote it.")
-page("services.html", "Designated Substance Survey & Asbestos Testing Prices | Ontario", "Designated substance surveys and asbestos testing in southwestern Ontario, priced by building size plus samples. Surveys from [[from.reno]], testing from [[bulk.visit]].", s, "services.html", schema=[SVC_SCHEMA, SVC_FAQ_SCHEMA])
+<div class="link-list">{"".join(f'<a href="{h}"><strong>{t}</strong><span>What it involves and how long it takes</span></a>' for h, t in TRIGGERS)}</div></div></section>""" + SVC_FAQ_HTML + cta("Not sure which report you need?", "The Obligation Check points you to the right one, or send us the job details and we'll quote it.")
+page("services.html", "Designated Substance Survey & Asbestos Testing Services | Ontario", "Designated substance surveys and asbestos testing in southwestern Ontario. Surveys from [[from.reno]] and testing from [[bulk.visit]], plus samples.", s, "services.html", schema=[SVC_SCHEMA, SVC_FAQ_SCHEMA])
 
 # ---------------------------------------------------------------- example register (public demo of the client register snapshot)
 write_example_register()
@@ -585,18 +570,18 @@ QUIZ_PUBLIC = {
  "reports": {k: [n, p] for (n, p, *_), k in zip(PRODUCTS, PKEY)},
  "labDays": "[[labDays]]", "rushDays": "[[rushDays.to]]", "taRenoTo": "[[ta.reno.to]]",
  "offers": {
-  "reassess": {"name": "Annual Asbestos Reassessment", "price": F["reassess"], "unit": "for the first year, per building, priced by size", "page": "building-owners.html",
+  "reassess": {"name": "Annual Asbestos Reassessment", "price": F["reassess"], "unit": "Quoted by building size", "page": "building-owners.html",
      "inc": REASSESS_INC + ["From the second year, the annual fee is billed once a year in advance"]},
-  "contractor": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus [[sample]] a sample", "page": "contractors.html",
-     "inc": ["Testing of the materials your work will disturb, with chain of custody", "A short letter: the result per material and photos", "Results in [[labDays]] business days", "Unexpected-find call-out the same or next business day: [[bulk.callout]] plus [[rush.sample]] a sample, results in [[rushDays]] business days"]},
-  "restoration": {"name": "Unexpected-find call-out", "price": P["bulkSampling"]["callout"], "unit": "for the visit, plus [[rush.sample]] a sample at rush", "page": "contractors.html",
-     "inc": ["Same or next business day", "Rush lab results in [[rushDays]] business days", "Air sampling after a disturbance from [[clr.disturb]]", "Clearance air testing from [[clr.small]] when a Type 3 enclosure comes down", "Post-remediation mould air testing from [[mould]]"]},
-  "abatement": {"name": "Clearance Air Testing", "price": F["clearance"], "unit": "per event, by enclosure size", "page": "contractors.html",
+  "contractor": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus samples", "page": "contractors.html",
+     "inc": ["Testing of the materials your work will disturb, with chain of custody", "A short letter: the result per material and photos", "Results in [[labDays]] business days", "Unexpected-find call-out the same or next business day, results in [[rushDays]] business days"]},
+  "restoration": {"name": "Unexpected-find call-out", "price": None, "unit": "Quoted for the visit, plus samples at rush", "page": "contractors.html",
+     "inc": ["Same or next business day", "Rush lab results in [[rushDays]] business days", "Air sampling after a disturbance", "Clearance air testing when a Type 3 enclosure comes down", "Post-remediation mould air testing"]},
+  "abatement": {"name": "Clearance Air Testing", "price": F["clearance"], "unit": "Quoted by enclosure size", "page": "contractors.html",
      "inc": ["Final visual inspection", "Air samples at the Table 3 count for the enclosure size", "Rush lab analysis, results in [[clr.days]] business days", "Pass/fail certificate formatted for posting; our fee doesn't depend on the result"]},
-  "homeowner": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus [[sample]] a sample", "page": "contractors.html",
+  "homeowner": {"name": "Bulk Material Sampling", "price": F["bulk"], "unit": "for the visit, plus samples", "page": "contractors.html",
      "inc": ["We test only the materials your renovation will disturb", "Results in [[labDays]] business days", "A short letter with the result per material"]}},
  "entry": {
-  "Reassessment Takeover": "We take over your existing survey and build your asbestos record from it. The Reassessment Takeover covers the whole first year, from [[from.reassess]] per building, plus any gap samples.",
+  "Reassessment Takeover": "We take over your existing survey and build your asbestos record from it. The Reassessment Takeover covers the whole first year. We quote it by building size, plus any gap samples.",
   "Full-building DSS instead": "There's no usable survey yet, so the record starts with a full-building designated substance survey, from [[from.full]] plus samples. It covers the first year, so there's no Takeover; the Annual Reassessment keeps it current from year 2.",
   "Book a site visit": "Tell us the address and the materials, and we'll book the visit. Sites are usually visited within [[visitDays]] business days.",
   "Discovery call": "A 30-minute call to scope your buildings or jobs, followed by a written proposal."}}
@@ -616,7 +601,7 @@ page("obligation-check.html", "Obligation Check | Which Asbestos Duties Apply to
 # city pages read to Google as doorway pages. Facts were checked against the linked municipal forms (Nov 2026).
 def local_page(fname, city, region, intro, permit_h2, permit, stock_h2, stock, towns, local_faq, sources):
     items = list(local_faq) + [
-        (f"How much does asbestos testing cost in {city}?", "Testing a few materials starts at [[bulk.visit]] for the visit, and a designated substance survey for one work area starts at [[from.reno]]. Samples are added at [[sample]] each, with the lab's analysis of the first layer included, so the total depends on the building."),
+        (f"How much does asbestos testing cost in {city}?", "Testing a few materials starts at [[bulk.visit]] for the visit, and a designated substance survey for one work area starts at [[from.reno]]. Samples are extra, so the total depends on the building. You get the fee and the estimated samples in writing before any work starts."),
         ("How long do results take?", "Lab results take [[labDays]] business days from when the lab receives the samples, or [[rushDays]] business days on rush. If work can't wait, we leave written interim instructions on site."),
         ("Are you independent of abatement contractors?", "Yes. We never remove or abate anything and take no referral fees, so our survey results aren't shaped by anyone who profits from removal.")]
     FAQ_HTML, FAQ_SCHEMA = faq(items)
@@ -742,21 +727,21 @@ trigger_page("asbestos-testing-before-renovation.html", "Asbestos testing before
   "Before walls, floors or ceilings open in an older building, Ontario law requires a list of every designated substance in the work area. We survey it, test it and hand you a report ready for the contractor.",
   [("What the law requires", "<p>The project owner must list all designated substances before a renovation, repair or demolition project begins and include the list in the tender (OHSA section 30). An owner who leaves one off is liable to the contractors when it turns up mid-job.</p><p>Any building built before 1990 is a candidate for asbestos-containing materials; newer buildings are much less likely to contain them.</p>"),
    ("What we test for", ul(["Floor tile and mastic, drywall joint compound, plaster and stipple ceilings", "Pipe and boiler insulation, cement board and vermiculite", "Lead in paint, solder, pipes and glazing", "Mercury in thermostats, switches and lamps", "Silica released when concrete, masonry or tile is cut", "All 11 designated substances, as the project list requires"])),
-   ("Price and timing", "<p>Bulk Material Sampling for a few materials is a [[bulk.visit]] visit plus [[sample]] a sample. A renovation-scope designated substance survey for a whole work area starts at [[from.reno]] plus samples. The first layer of every sample is analyzed by the lab and included, so the total depends on the building. Lab results take [[labDays]] business days, or [[rushDays]] on rush at double the sample price.</p><p>If the job can't wait, we leave written interim instructions on site: which materials to treat as asbestos-containing and which procedures apply until results are in.</p>"),
+   ("Price and timing", "<p>Bulk Material Sampling for a few materials starts at [[bulk.visit]] for the visit, plus samples. A renovation-scope designated substance survey for a whole work area starts at [[from.reno]] plus samples. The first layer of every sample is analyzed by the lab and included, so the total depends on the building. Lab results take [[labDays]] business days, or [[rushDays]] on rush at extra cost.</p><p>If the job can't wait, we leave written interim instructions on site: which materials to treat as asbestos-containing and which procedures apply until results are in.</p>"),
    ("If you renovate often", "<p>Contractors can book <a href=\"contractors.html\">Bulk Material Sampling</a> before every job in an older building, and owners can keep their record current with the <a href=\"building-owners.html\">Annual Asbestos Reassessment</a>.</p>")],
   rel(("guide-demolition-renovation-dss.html", "Demolition and renovation DSS guide", "What a survey covers and what to do if you find suspect material mid-job"),
       ("guide-suite-turnover-checklist.html", "Suite turnover checklist", "The materials to stop and test in older rental suites")))
 
 trigger_page("designated-substance-survey-demolition-permit.html", "Designated substance survey for a demolition permit",
   "Designated Substance Survey for a Demolition Permit, Windsor",
-  "Windsor's demolition permit checklist asks for a designated substance list. We write the pre-demolition survey for the permit and the tender. From [[from.predemo]].",
+  "Windsor's demolition permit checklist asks for a designated substance list. We write the pre-demolition survey for the permit and the tender.",
   "The City of Windsor's demolition permit checklist asks for a list of designated substances. We survey the building and write a report you can attach to the permit application and the demolition tender.",
   [("What the survey covers", "<p>A destructive survey of every space, because the building is coming down: walls opened, flooring lifted and roofs cored, so concealed materials are found before demolition. It covers all 11 designated substances plus PCBs, mould and ozone-depleting refrigerants. The building has to be vacant.</p>"),
-   ("What usually follows", ul(["<strong>Abatement specification and tender package:</strong> scope of work, procedure type, quantities and bid comparison, from [[abate.spec]]", "<strong>Site inspections:</strong> pre-start, progress and glove bag checks during the work, [[abate.visit]] a visit", "<strong>Type 3 clearance:</strong> visual inspection and air testing before the enclosure comes down, from [[clr.small]]"]) + "<p class=\"small\">Larger projects are quoted above these prices.</p>"),
-   ("Price and timing", "<p>A pre-demolition survey starts at [[from.predemo]], priced as a report fee plus the samples taken. Demolition surveys take more samples than a renovation report because concealed spaces are opened up. The report takes [[ta.predemo.to]] business days after fieldwork, including the lab's [[labDays]] business days. No deposit: the report fee and samples are invoiced as soon as the samples are taken, any extra layers once the results are in, and the report is released once both are paid.</p>"),
+   ("What usually follows", ul(["<strong>Abatement specification and tender package:</strong> scope of work, procedure type, quantities and bid comparison", "<strong>Site inspections:</strong> pre-start, progress and glove bag checks during the work", "<strong>Type 3 clearance:</strong> visual inspection and air testing before the enclosure comes down"])),
+   ("Price and timing", "<p>A pre-demolition survey is quoted for the building: a report fee by size, plus the samples taken. Demolition surveys take more samples than a renovation report because concealed spaces are opened up. The report takes [[ta.predemo.to]] business days after fieldwork, including the lab's [[labDays]] business days. No deposit: the report fee and samples are invoiced as soon as the samples are taken, any extra layers once the results are in, and the report is released once both are paid.</p>"),
    ("Independent from the abatement", "<p>We never remove or abate anything and take no referral fees, so the survey, the specification and the clearance are all written by someone with no stake in how much removal there is.</p>")],
   rel(("guide-demolition-renovation-dss.html", "Demolition and renovation DSS guide", "Built around the City of Windsor's demolition permit checklist"),
-      ("services.html", "Reports and prices", "Every survey and service, with starting prices")))
+      ("services.html", "Reports and services", "Every survey and service, and when you need it")))
 
 trigger_page("silica-exposure-assessment.html", "Silica on renovation and demolition projects",
   "Silica on Renovation and Demolition Projects | Ontario",
@@ -766,7 +751,7 @@ trigger_page("silica-exposure-assessment.html", "Silica on renovation and demoli
    ("What the contractor needs", ul(["The designated substance list, with silica-generating work identified", "Work classified by type, with controls such as wet cutting and local exhaust", "Training and respiratory protection where the work calls for it"])),
    ("Price", "<p>Silica is covered in every designated substance survey, from [[from.reno]]. Exposure monitoring is not available yet. Call <a href=\"tel:+15198909654\">519-890-9654</a> or <a href=\"contact.html\">contact us</a> to be notified when it launches.</p>"),
    ("For contractors", "<p>See <a href=\"contractors.html\">testing and clearance for contractors</a>.</p>")],
-  rel(("services.html", "Reports and prices", "Every survey and service, with starting prices"),
+  rel(("services.html", "Reports and services", "Every survey and service, and when you need it"),
       ("contractors.html", "Testing and clearance for contractors", "Bulk Material Sampling, call-outs and clearance air testing")))
 
 trigger_page("isocyanate-air-monitoring.html", "Isocyanate air monitoring",
@@ -805,7 +790,7 @@ def topic_page(fname, title, desc, h1, lede, sections, faq_items, related, schem
     page(fname, title, desc, body, schema=[FAQ_SCHEMA] + ([schema] if schema else []))
 
 def prod_rows(keys, link=True):
-    return [(f'<a href="{pg}">{n}</a>' if link else n, w_, t, money(p)) for (n, p, w_, g, t, pg), k in zip(PRODUCTS, PKEY) if k in keys]
+    return [(f'<a href="{pg}">{n}</a>' if link else n, w_, t, start_price(p)) for (n, p, w_, g, t, pg), k in zip(PRODUCTS, PKEY) if k in keys]
 
 INDEPENDENT = "<p>We never remove or abate anything and take no referral fees. Nobody on our side gains from finding more asbestos, or less.</p>"
 REPORT_CONTENTS = ul([
@@ -832,17 +817,15 @@ topic_page("designated-substance-survey.html",
       "<strong>When you buy a building or plan capital work,</strong> so the cost of what's in it is known before you commit.",
       "<strong>When there's no survey on file,</strong> or the one you have doesn't cover the area the work will touch. A full-building survey also becomes the base for your <a href=\"asbestos-management-program.html\">asbestos record</a>."]) +
       "<p>Building age changes how big the job is, never whether a list is needed. A newer building usually has fewer suspect materials and a smaller report; it still needs one.</p>"),
-   ("wide", "Which survey fits", tbl(["Survey", "When you need it", "Turnaround", "From"], prod_rows(DSS_KEYS, link=False), wide=True) +
-      '<p class="small" style="margin-top:12px">CAD before HST, plus samples at [[sample]] each ([[sample.demo]] on a demolition survey), the lab\'s analysis of the first layer included. Turnarounds are from the end of fieldwork and include the lab\'s [[labDays]] business days.</p>'),
+   ("wide", "Which survey fits", tbl(["Survey", "When you need it", "Turnaround", "Price"], prod_rows(DSS_KEYS, link=False), wide=True) +
+      '<p class="small" style="margin-top:12px">CAD before HST. Larger buildings are quoted above the starting prices. Turnarounds are from the end of fieldwork and include the lab\'s [[labDays]] business days.</p>'),
    ("What the report contains", "<p>One report, one data source, so the summary, the register and the plans never contradict each other.</p>" + REPORT_CONTENTS +
       '<p>Every report comes as a PDF with one printed binder. See <a href="register-example.html">an example register</a> built from the same kind of data.</p>'),
-   ("wide", "Report fees by building size", f"""<div class="table-wrap stack"><table class="data wide"><thead><tr><th scope="col">Survey</th><th scope="col" class="num">Class A</th><th scope="col" class="num">Class B</th><th scope="col" class="num">Class C</th><th scope="col" class="num">Class D</th><th scope="col">Turnaround</th></tr></thead><tbody>
-{cls_row("Renovation-scope DSS (one work area)", "reno")}{cls_row("Full-building DSS", "full")}{cls_row("Pre-demolition DSS (destructive, building vacant)", "predemo")}</tbody></table></div>
-<p class="small" style="margin-top:12px">Class A is under [[classA.m2]] m² [[[classA.ft2]] sq ft], Class B up to [[classB.m2]] m² [[[classB.ft2]] sq ft], Class C up to [[classC.m2]] m² [[[classC.ft2]] sq ft], and Class D anything larger. Samples are extra. Your quote gives the report fee and an estimated number of samples in writing, and we ask before going over that estimate.</p>"""),
+   ("How it's priced", "<p>A report fee by building size, plus the samples taken. Your quote gives the report fee, the sample prices and an estimated number of samples in writing, and we ask before going over that estimate.</p>"),
    ("How a survey runs", ul([
       "<strong>Quote:</strong> send the address, year built, floor area and the planned work. We confirm the report fee and the estimated samples in writing.",
-      "<strong>Fieldwork:</strong> scheduled around your tenants or production. After-hours or weekend fieldwork at your request is +[[afterHours]] on the report fee and the professional part of each sample (not the lab's charge).",
-      "<strong>Lab:</strong> results in [[labDays]] business days from when the lab receives the samples, or [[rushDays]] on rush at double the sample price.",
+      "<strong>Fieldwork:</strong> scheduled around your tenants or production. After-hours or weekend fieldwork at your request costs extra and is on the quote.",
+      "<strong>Lab:</strong> results in [[labDays]] business days from when the lab receives the samples, or [[rushDays]] on rush at extra cost.",
       "<strong>Invoices:</strong> the report fee and samples as soon as the samples are taken, any extra layers once the results are in. The report is released once both are paid. No deposit."]) + INDEPENDENT)],
   [("What is a designated substance survey?", "A survey that identifies which of Ontario's 11 designated substances are in a building or work area, where they are and how much there is, so the owner can give the list to contractors before a project. Asbestos, lead, mercury and silica are the ones usually found in buildings."),
    ("Is a designated substance survey required in Ontario?", "Before a project, yes. Section 30 of the Occupational Health and Safety Act requires the project owner to find out which designated substances are present and give the list to the constructor and every bidder before a binding contract. There's no building-age or size cutoff."),
@@ -853,7 +836,7 @@ topic_page("designated-substance-survey.html",
   rel(("designated-substance-list-tender.html", "The designated substance list for a tender", "What section 30 asks of owners, and when to book"),
       ("commercial-asbestos-survey.html", "Commercial and industrial buildings", "Surveying offices, plazas, plants and institutions while they operate"),
       ("designated-substances-ontario.html", "Ontario's 11 designated substances", "Where each one turns up in buildings"),
-      ("services.html", "Reports and prices", "Every survey and service, with starting prices")),
+      ("services.html", "Reports and services", "Every survey and service, and when you need it")),
   schema=service_schema("Designated substance survey", "Designated substance surveys (all 11 Ontario designated substances) in Windsor and southwestern Ontario", F["reno"]),
   crumb="Designated substance surveys")
 
@@ -869,19 +852,19 @@ topic_page("commercial-asbestos-survey.html",
       "<strong>School boards, churches, clinics and municipalities</strong> that tender their projects and need the list in the tender documents",
       "<strong>General and restoration contractors</strong> working for those owners, who need the owner's list before they cut",
       "<strong>Buyers and their lenders</strong> who want to know what a building holds before closing"])),
-   ("wide", "Which service fits the job", tbl(["The situation", "What fits", "From"], [
-      ("A tenant space or one area being renovated", '<a href="designated-substance-survey.html">Renovation-scope DSS</a> for that work area', "[[from.reno]]"),
-      ("A whole building: purchase, capital plan, or no survey on file", '<a href="designated-substance-survey.html">Full-building DSS</a>', "[[from.full]]"),
-      ("A building coming down", '<a href="designated-substance-survey-demolition-permit.html">Pre-demolition DSS</a>', "[[from.predemo]]"),
-      ("A few materials before maintenance work", '<a href="contractors.html">Bulk Material Sampling</a>', "[[bulk.visit]] plus samples"),
-      ("Keeping the O. Reg. 278/05 asbestos record current", '<a href="building-owners.html">Annual Asbestos Reassessment</a>', "[[from.reassess]]"),
-      ("Asbestos has to come out", '<a href="services.html">Abatement Design &amp; Oversight</a>', "[[abate.spec]]"),
-      ("A Type 3 enclosure ready to come down", '<a href="contractors.html">Clearance Air Testing</a>', "[[clr.small]]")], wide=True) +
+   ("wide", "Which service fits the job", tbl(["The situation", "What fits", "Price"], [
+      ("A tenant space or one area being renovated", '<a href="designated-substance-survey.html">Renovation-scope DSS</a> for that work area', start_price(F["reno"])),
+      ("A whole building: purchase, capital plan, or no survey on file", '<a href="designated-substance-survey.html">Full-building DSS</a>', start_price(F["full"])),
+      ("A building coming down", '<a href="designated-substance-survey-demolition-permit.html">Pre-demolition DSS</a>', start_price(None)),
+      ("A few materials before maintenance work", '<a href="contractors.html">Bulk Material Sampling</a>', start_price(F["bulk"])),
+      ("Keeping the O. Reg. 278/05 asbestos record current", '<a href="building-owners.html">Annual Asbestos Reassessment</a>', start_price(None)),
+      ("Asbestos has to come out", '<a href="services.html">Abatement Design &amp; Oversight</a>', start_price(None)),
+      ("A Type 3 enclosure ready to come down", '<a href="contractors.html">Clearance Air Testing</a>', start_price(None))], wide=True) +
       '<p class="small" style="margin-top:12px">CAD before HST. Larger or more complex jobs are quoted above these starting prices.</p>'),
    ("Surveying a building that's open", ul([
       "We work around tenants, shifts and production, and book mechanical rooms, roofs and ceiling spaces with your maintenance staff.",
       "Samples are small. Each spot is wetted, sealed and patched, and labelled where it was taken.",
-      "After-hours or weekend fieldwork at your request is +[[afterHours]] on the report fee and the professional part of each sample (not the lab's charge).",
+      "After-hours or weekend fieldwork at your request costs extra and is on the quote.",
       "Areas we can't get into are named in the report. Materials there that could contain asbestos are treated as asbestos-containing until they're inspected, so nobody assumes they match the rooms we did see."])),
    ("What we need to quote", ul([
       "The address, the year it was built and any additions",
@@ -895,8 +878,8 @@ topic_page("commercial-asbestos-survey.html",
    ("Can you survey while the building is open?", "Yes. We schedule around tenants and production, keep sampling small and sealed, and can work after hours or on weekends at your request."),
    ("Do my tenants have to be told?", "Where there is asbestos-containing material, the owner has to give written notice to occupiers about the asbestos in the areas they occupy, and tell contractors before work that could disturb it. Our reports and registers give you what to send."),
    ("Do you survey industrial plants?", "Yes: process areas, boiler houses, warehouses and offices. Tell us about current and past processes, because some designated substances, like isocyanates or benzene, come from what a plant did rather than what it's built of."),
-   ("How much does a commercial asbestos survey cost?", "A renovation-scope survey starts at [[from.reno]] and a full-building survey at [[from.full]], by building size, plus samples at [[sample]] each. We confirm the fee and the estimated samples in writing before any work starts.")],
-  rel(("designated-substance-survey.html", "Designated substance surveys", "What a survey covers, the report and prices by building size"),
+   ("How much does a commercial asbestos survey cost?", "A renovation-scope survey starts at [[from.reno]] and a full-building survey at [[from.full]], by building size, plus samples. We confirm the fee and the estimated samples in writing before any work starts.")],
+  rel(("designated-substance-survey.html", "Designated substance surveys", "What a survey covers, the report and how it's priced"),
       ("asbestos-management-program.html", "Asbestos management programs", "What O. Reg. 278/05 asks of building owners"),
       ("asbestos-in-commercial-buildings.html", "Where asbestos hides", "Materials to know about in commercial and industrial buildings"),
       ("designated-substance-list-tender.html", "The list for a tender", "Section 30 for owners who tender their projects")),
@@ -915,7 +898,7 @@ topic_page("designated-substance-list-tender.html",
       "The constructor makes sure every prospective contractor and subcontractor receives the list before they're bound by a contract.",
       "An owner who leaves a designated substance off the list is liable to the constructor and every contractor for their losses when it turns up."]) +
       "<p>There's no building-age or project-size threshold. A small repair in a newer building still needs a list; it's just a shorter one.</p>"),
-   ("When to book the survey", "<p>Before the drawings go out. A renovation-scope survey takes [[ta.reno.to]] business days after fieldwork and a full-building survey [[ta.full.to]], including the lab's [[labDays]] business days, so book it while the design is being finished. If the job can't wait for standard lab results, rush analysis takes [[rushDays]] business days at double the sample price.</p>"
+   ("When to book the survey", "<p>Before the drawings go out. A renovation-scope survey takes [[ta.reno.to]] business days after fieldwork and a full-building survey [[ta.full.to]], including the lab's [[labDays]] business days, so book it while the design is being finished. If the job can't wait for standard lab results, rush analysis takes [[rushDays]] business days at extra cost.</p>"
       "<p>If the scope grows after the survey, the new areas need to be added before that work is tendered.</p>"),
    ("What bidders need from the report", ul([
       "Locations they can find: room names and plans showing where each material is",
@@ -924,13 +907,13 @@ topic_page("designated-substance-list-tender.html",
       "Lead results by class, so the paint work can be priced with the right precautions",
       "Areas not accessed named, with materials there that could contain asbestos treated as asbestos-containing until inspected"]) +
       "<p>The report's summary of findings can go into the tender documents as the list. The whole report still has to be given to the constructor.</p>"),
-   ("Already have a report?", '<p>A report written for different work, or by a firm you no longer use, may not cover what you\'re tendering now. A <a href="services.html">peer review</a> from [[from.peer]] tells you what\'s missing and what to fix before it goes out. When removal is needed, <a href="services.html">Abatement Design &amp; Oversight</a> writes the specification and tender package from [[abate.spec]].</p>' + INDEPENDENT)],
+   ("Already have a report?", '<p>A report written for different work, or by a firm you no longer use, may not cover what you\'re tendering now. A <a href="services.html">peer review</a> tells you what\'s missing and what to fix before it goes out. When removal is needed, <a href="services.html">Abatement Design &amp; Oversight</a> writes the specification and tender package.</p>' + INDEPENDENT)],
   [("Does the list have to cover all 11 designated substances?", "Yes. Section 30 is about designated substances, not just asbestos. In most buildings asbestos, lead, mercury and silica are the ones found; the others are considered and noted, usually because of a past industrial use."),
    ("Can we reuse an old designated substance report?", "Only if it covers the area and the work now planned and still matches the building. Have it reviewed if you're not sure; a gap found during the project costs far more than one found before the tender."),
    ("Who has to receive a copy?", "The constructor, before a binding contract, and through the constructor every prospective contractor and subcontractor before they're bound. If the project is tendered, the list is part of the tender documents."),
    ("What happens if something not on the list turns up?", "Work in that area stops except to identify the material, and the Ministry, the owner, the contractor and the joint health and safety committee are notified. The owner is liable for the contractors' losses from a designated substance left off the list."),
-   ("How much does a survey for a tender cost?", "A renovation-scope survey for one work area starts at [[from.reno]], a full-building survey at [[from.full]], and a pre-demolition survey at [[from.predemo]], plus samples at [[sample]] each. All prices are CAD before HST.")],
-  rel(("designated-substance-survey.html", "Designated substance surveys", "Which survey fits, the report and prices"),
+   ("How much does a survey for a tender cost?", "A renovation-scope survey for one work area starts at [[from.reno]] and a full-building survey at [[from.full]], plus samples. Pre-demolition surveys are quoted. Prices are CAD before HST.")],
+  rel(("designated-substance-survey.html", "Designated substance surveys", "Which survey fits, the report and how it's priced"),
       ("designated-substance-survey-demolition-permit.html", "Surveys for a demolition permit", "Built around Windsor's demolition checklist"),
       ("guide-demolition-renovation-dss.html", "Demolition and renovation DSS guide", "A printable checklist, including what to do mid-job")),
   schema=service_schema("Designated substance survey for a tender", "Designated substance lists for tendered projects under OHSA section 30 in southwestern Ontario", F["reno"]),
@@ -939,7 +922,7 @@ topic_page("designated-substance-list-tender.html",
 # ---- 4. asbestos management program (O. Reg. 278/05)
 topic_page("asbestos-management-program.html",
   "Asbestos Management Program Ontario | O. Reg. 278/05",
-  "What O. Reg. 278/05 asks of Ontario building owners: the asbestos record, yearly re-inspection, notices and a management program. Reassessment from [[from.reassess]].",
+  "What O. Reg. 278/05 asks of Ontario building owners: the asbestos record, yearly re-inspection, notices and a management program.",
   "Asbestos management programs and records for Ontario buildings",
   "People search for an asbestos management plan; Ontario's regulation calls it a program. If your building has asbestos-containing material, it's the set of records and procedures that keeps everyone working in it safe, and it's the first thing a Ministry inspector asks to see.",
   [("What O. Reg. 278/05 asks of owners", ul([
@@ -956,13 +939,13 @@ topic_page("asbestos-management-program.html",
       "Notices, training and inspection records, kept together in the on-site binder"]) +
       "<p>In the Ministry's 2023–24 asbestos-in-buildings campaign, the most common orders were for not following the asbestos management program and not keeping the record on site.</p>"),
    ("How we keep it current", '<p>The <a href="building-owners.html">Annual Asbestos Reassessment</a> builds your record in year one from your existing survey, then re-inspects every listed material each year, rates its condition, updates the record and sends the notices. You get a <a href="register-example.html">register snapshot</a> you can show an inspector or a contractor on a phone, and a PDF for the binder.</p>'
-      "<p>It starts at [[from.reassess]] per building for the whole first year. If there isn't a usable survey yet, a full-building designated substance survey comes first, from [[from.full]] plus samples. Asbestos awareness training for building staff is [[train.aware]] a session.</p>"),
-   ("wide", "Annual Reassessment prices by building size", reassess_table())],
+      "<p>It's quoted by building size. If there isn't a usable survey yet, a full-building designated substance survey comes first, from [[from.full]] plus samples. Asbestos awareness training for building staff is booked separately.</p>"),
+   ("wide", "How the Annual Reassessment is priced", reassess_pricing())],
   [("Is an asbestos management program required in Ontario?", "Where a building has asbestos-containing material, yes. O. Reg. 278/05 requires the owner to keep a record, re-inspect at least every 12 months, notify occupiers and contractors, train workers and have an asbestos management program."),
    ("How often does the asbestos record have to be updated?", "At least once every 12 months, and whenever new information comes to light, such as a lab result, damage or removal."),
    ("Does the Annual Reassessment include a designated substance survey?", "No, on purpose. A survey is triggered by a project, not the calendar. The reassessment keeps your record current between projects; a project still gets its own survey when it comes."),
    ("We don't have a survey. Where do we start?", "With a full-building designated substance survey, from [[from.full]] plus samples. It becomes the record the Annual Reassessment keeps current.")],
-  rel(("building-owners.html", "Annual Asbestos Reassessment", "Prices, what's included and the terms"),
+  rel(("building-owners.html", "Annual Asbestos Reassessment", "What's included, how it's priced and the terms"),
       ("guide-inspector-ready-binder.html", "Inspector-ready binder checklist", "What a Ministry inspector checks, as a printable list"),
       ("register-example.html", "Example register", "What a reassessment client sees on a phone"),
       ("commercial-asbestos-survey.html", "Commercial buildings", "Surveys for offices, plazas, plants and institutions")),
@@ -986,7 +969,7 @@ topic_page("designated-substances-ontario.html",
       ("Vinyl chloride, acrylonitrile", "Plastics and chemical manufacturing", "Records process use; rarely relevant outside those plants"),
       ("Ethylene oxide", "Sterilizers in hospitals, clinics and labs", "Records sterilizers and their removal"),
       ("Coke oven emissions", "Steel making", "Records process use; not found in ordinary buildings")], wide=True)),
-   ("Often in the same report, though not designated", '<p>PCBs in older fluorescent light ballasts, transformers and some caulking, ozone-depleting refrigerants in old cooling equipment, and mould. They aren\'t designated substances, but demolition and renovation paperwork often asks about them. We add them to a survey for [[hazAddon]], with any samples at the usual sample prices.</p>'),
+   ("Often in the same report, though not designated", '<p>PCBs in older fluorescent light ballasts, transformers and some caulking, ozone-depleting refrigerants in old cooling equipment, and mould. They aren\'t designated substances, but demolition and renovation paperwork often asks about them. We can add them to a survey, priced on the same quote.</p>'),
    ("Which rule applies", ul([
       "<strong>Before a project:</strong> section 30 of the Occupational Health and Safety Act. The owner lists the designated substances in the work area before tendering or contracting.",
       '<strong>Asbestos in buildings:</strong> O. Reg. 278/05, which sets the owner\'s record, re-inspection and notice duties and how asbestos work is classified. See <a href="asbestos-management-program.html">asbestos management programs</a>.',
@@ -994,8 +977,8 @@ topic_page("designated-substances-ontario.html",
   [("What are Ontario's 11 designated substances?", "Acrylonitrile, arsenic, asbestos, benzene, coke oven emissions, ethylene oxide, isocyanates, lead, mercury, silica and vinyl chloride."),
    ("Which designated substances are found in buildings?", "Asbestos, lead, mercury and silica, in almost every older building. Isocyanates and arsenic show up in some. The others are tied to industrial processes."),
    ("Does a designated substance survey test for all 11?", "It considers all 11. Materials that can contain asbestos or lead are sampled for the lab; mercury devices are recorded where they're found; silica-containing materials are noted where the work will disturb them; and the process substances are covered through the building's current and past uses."),
-   ("Are PCBs a designated substance?", "No, but they're often asked about on demolition and renovation projects. We can add PCBs, ozone-depleting refrigerants and mould to a survey for [[hazAddon]].")],
-  rel(("designated-substance-survey.html", "Designated substance surveys", "Which survey fits, the report and prices"),
+   ("Are PCBs a designated substance?", "No, but they're often asked about on demolition and renovation projects. We can add PCBs, ozone-depleting refrigerants and mould to a survey.")],
+  rel(("designated-substance-survey.html", "Designated substance surveys", "Which survey fits, the report and how it's priced"),
       ("lead-paint-survey.html", "Lead paint testing", "Before renovation and demolition"),
       ("asbestos-in-commercial-buildings.html", "Where asbestos hides", "Materials in commercial and industrial buildings")),
   crumb="The 11 designated substances")
@@ -1017,7 +1000,7 @@ topic_page("lead-paint-survey.html",
    ("Does paint have to be stripped before demolition?", "Not always. What matters is how the work disturbs it. Demolishing painted walls is treated differently from sanding or torch cutting painted steel. The report tells the contractor which work needs which precautions."),
    ("Can you test lead without a full survey?", "Yes. Tell us which surfaces and what work is planned, and we'll quote the visit and the samples.")],
   rel(("designated-substances-ontario.html", "Ontario's 11 designated substances", "Where each one turns up in buildings"),
-      ("designated-substance-survey.html", "Designated substance surveys", "Which survey fits, the report and prices"),
+      ("designated-substance-survey.html", "Designated substance surveys", "Which survey fits, the report and how it's priced"),
       ("contractors.html", "Testing for contractors", "Bulk Material Sampling and call-outs")),
   crumb="Lead paint testing")
 
@@ -1045,9 +1028,9 @@ topic_page("asbestos-in-commercial-buildings.html",
   [("How do I know if a material contains asbestos?", "Only a lab result tells you, or you treat the material as asbestos-containing. Suspect materials are sampled and analyzed by a CALA-accredited lab; anything not sampled is presumed to contain asbestos."),
    ("Is asbestos in a commercial building illegal?", "No. Asbestos-containing material that's in good condition can stay in place. The owner has to record it, re-inspect it at least every 12 months, notify occupiers and contractors, and manage it under O. Reg. 278/05."),
    ("Our building was built in the 1990s. Can it still contain asbestos?", "It can. Asbestos products stayed on the Canadian market until the end of 2018, and older materials were reused or left in place during renovations. Age changes how much we expect to find, not whether to look."),
-   ("What does testing cost?", "Testing a few materials starts at [[bulk.visit]] for the visit plus [[sample]] a sample. A survey of a work area starts at [[from.reno]] plus samples.")],
+   ("What does testing cost?", "Testing a few materials starts at [[bulk.visit]] for the visit, plus samples. A survey of a work area starts at [[from.reno]] plus samples.")],
   rel(("commercial-asbestos-survey.html", "Commercial and industrial buildings", "Which service fits, and how we survey a building that's open"),
-      ("designated-substance-survey.html", "Designated substance surveys", "The report and prices by building size"),
+      ("designated-substance-survey.html", "Designated substance surveys", "The report and how it's priced"),
       ("asbestos-management-program.html", "Asbestos management programs", "What O. Reg. 278/05 asks of owners")),
   crumb="Where asbestos hides")
 
@@ -1058,7 +1041,7 @@ def guide_page(fname, h1, title, desc, lede, items, after, cta_href):
 <div class="hero-copy" style="max-width:860px"><h1>{h1}</h1><p class="lede">{lede}</p>
 <div class="btn-row no-print"><button class="btn ghost" type="button" onclick="window.print()">Print this checklist</button><a class="btn amber" href="{cta_href}">Take the Obligation Check</a></div></div></div></section>
 <section class="section white"><div class="wrap"><div class="prose" style="max-width:820px"><ul class="checklist">{lis}</ul>{after}
-<p class="small">Last reviewed {fdate(GUIDES_REVIEWED)} by {e(SITE['founder'])}. This checklist is general guidance, not legal advice. Ontario regulations referenced: O. Reg. 278/05, OHSA section 30 and O. Reg. 490/09.</p></div></div></section>""" + cta("Want someone to keep it current for you?", "The Annual Asbestos Reassessment builds your record in year one and updates it every year, from [[from.reassess]] per building.", cta_href)
+<p class="small">Last reviewed {fdate(GUIDES_REVIEWED)} by {e(SITE['founder'])}. This checklist is general guidance, not legal advice. Ontario regulations referenced: O. Reg. 278/05, OHSA section 30 and O. Reg. 490/09.</p></div></div></section>""" + cta("Want someone to keep it current for you?", "The Annual Asbestos Reassessment builds your record in year one and updates it every year.", cta_href)
     art = {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc, "url": SITE["domain"] + "/" + fname,
         "datePublished": GUIDES_REVIEWED, "dateModified": GUIDES_REVIEWED, "inLanguage": "en-CA",
         "author": {"@type": "Person", "@id": SITE["domain"] + "/#founder", "name": SITE["founder"]}, "publisher": {"@id": BIZ_ID},
@@ -1093,7 +1076,7 @@ guide_page("guide-suite-turnover-checklist.html", "Suite turnover checklist",
    ("Mercury thermostats", "Older dial thermostats contain mercury; remove them intact."),
    ("Tell the crew before they start", "Owners must tell workers and contractors what's there before work that may disturb it."),
    ("Keep the result with the suite record", "A written result per suite builds the record and answers the next turnover in minutes.")],
-  "<p>Bulk Material Sampling before a turnover is a [[bulk.visit]] visit plus [[sample]] a sample, with results in [[labDays]] business days. See <a href=\"landlords.html\">records and suite testing for landlords</a>.</p>", "obligation-check.html#rental")
+  "<p>Bulk Material Sampling before a turnover starts at [[bulk.visit]] for the visit, plus samples, with results in [[labDays]] business days. See <a href=\"landlords.html\">records and suite testing for landlords</a>.</p>", "obligation-check.html#rental")
 
 guide_page("guide-designated-substance-self-check.html", "Designated substance self-check",
   "Does O. Reg. 490/09 Apply to You? A Designated Substance Check",
@@ -1130,7 +1113,7 @@ a = f"""<section class="hero"><div class="wrap">{crumbs((None, "How we work"))}
 <section class="section white"><div class="wrap split">
 <div class="prose"><h2>Independence</h2><p>We never remove or abate anything and take no referral fees. When an abatement contractor hires us for a clearance air test, our fee doesn't depend on the result, and the result is reported as found. It's written into our terms.</p>
 <h2>One named consultant</h2><p>You deal with the same person who walks your building, writes your report and answers your pre-work questions.</p></div>
-<div class="prose"><h2>How pricing works</h2><p>Surveys are priced as a report fee by building size plus the samples taken. Your quote gives an estimated number of samples, you pay for the samples actually taken, and we ask on site before going over the estimate. Samples are [[sample]] each ([[sample.demo]] on a demolition survey), including lab analysis of the first layer; extra layers are [[layer]] each. Lab results take [[labDays]] business days; rush takes [[rushDays]] at double the sample price.</p>
+<div class="prose"><h2>How pricing works</h2><p>Surveys are priced as a report fee by building size plus the samples taken. Your quote gives an estimated number of samples, you pay for the samples actually taken, and we ask on site before going over the estimate. Lab results take [[labDays]] business days; rush takes [[rushDays]] and costs extra.</p>
 <p>The Annual Asbestos Reassessment is a yearly fee per building, paid a year in advance. It keeps your record current; it never includes a designated substance survey.</p>
 <h2>Where we work</h2><p>{", ".join(f'<a href="{h}">{t}</a>' for h, t in CITIES)}, and the towns around them.</p></div>
 </div></section>""" + cta()
@@ -1199,14 +1182,14 @@ LLMS = f"""# {SITE['online']}
 > {SITE['legal']} is an independent asbestos and designated substances consultancy based in {SITE['city']}, Ontario, serving {REGIONS}. It surveys buildings, tests materials, keeps O. Reg. 278/05 asbestos records through an annual reassessment, writes abatement specifications, oversees abatement, tests the air and does Type 3 clearance. It never removes asbestos and takes no referral fees.
 
 - Clients: commercial and institutional building owners, landlords and condos, general, restoration and abatement contractors.
-- Surveys cover all 11 Ontario designated substances and are priced as a report fee by building size plus samples taken. Prices are CAD before HST.
-- Lab results take [[labDays]] business days from the lab's receipt. Rush takes [[rushDays]] business days at double the sample price.
+- Surveys cover all 11 Ontario designated substances and are priced as a report fee by building size plus samples taken. Every job gets a written scope and price before work starts. Prices are CAD before HST.
+- Lab results take [[labDays]] business days from the lab's receipt. Rush takes [[rushDays]] business days and costs extra.
 - Contact: {SITE['phone']}, {SITE['email']}, {SITE['domain']}/contact.html
 
-## Services (starting prices, CAD before HST)
-""" + "".join(f"- {n}: from {money(p)}. {w_}. {t}.\n" for n, p, w_, g, t, pg in PRODUCTS) + f"""
+## Services
+""" + "".join(f"- {n}: {start_price(p)[0].lower() + start_price(p)[1:]}. {w_}. {t}.\n" for n, p, w_, g, t, pg in PRODUCTS) + f"""
 ## Key pages
-- [Reports and prices]({SITE['domain']}/services.html)
+- [Reports and services]({SITE['domain']}/services.html)
 - [Designated substance surveys]({SITE['domain']}/designated-substance-survey.html)
 - [Commercial and industrial asbestos surveys]({SITE['domain']}/commercial-asbestos-survey.html)
 - [The designated substance list for a tender (OHSA s.30)]({SITE['domain']}/designated-substance-list-tender.html)
