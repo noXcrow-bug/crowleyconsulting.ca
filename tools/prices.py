@@ -47,14 +47,20 @@ for c in "ABCD":
     V[f"ra.setup.{c}"] = fee(RA["setup"][c]); V[f"ra.annual.{c}"] = fee(RA["annual"][c])
     V[f"peer.desk.{c}"] = fee(PR["desk"][c]); V[f"peer.visit.{c}"] = fee(PR["visit"][c])
 for k, v in P["publicFrom"].items(): V[f"from.{k}"] = money(v)
-# numbers the code needs as numbers (schema.org prices, the Obligation Check)
-NUM = {"from": P["publicFrom"]}
+# ---- which prices the public site may show (Noah, 2026-12-19, decision 173): three starting prices, everything else by quote.
+# Every other money or surcharge token is dropped here, so using one in the copy stops the build. To show another price, add
+# its publicFrom key to PUBLIC_PRICES (ask Noah first).
+PUBLIC_PRICES = ("reno", "full", "bulk")
+PUBLIC_TOKENS = {f"from.{k}" for k in PUBLIC_PRICES} | {"bulk.visit"}
+V = {k: v for k, v in V.items() if k in PUBLIC_TOKENS or not (v.startswith("$") or k == "afterHours")}
+# numbers the code needs as numbers (schema.org prices, the Obligation Check); None = quoted, no price shown
+NUM = {"from": {k: (v if k in PUBLIC_PRICES else None) for k, v in {**P["publicFrom"], "mould": CL["mould"]}.items()}}
 
 TOKEN = re.compile(r"\[\[(pl:)?([\w.]+)\]\]")
 def fill(s):
     """Replace every [[name]] with its value; [[pl:name]] gives "s" unless the value is 1. Unknown names stop the build."""
     def sub(m):
-        if m.group(2) not in V: raise SystemExit(f"Unknown price token [[{m.group(2)}]]: add it to tools/prices.py or fix the copy.")
+        if m.group(2) not in V: raise SystemExit(f"Unknown or non-public price token [[{m.group(2)}]]: fix the copy (PUBLIC_PRICES in tools/prices.py lists what the site may show).")
         v = V[m.group(2)]; return ("" if v == "1" else "s") if m.group(1) else v
     return TOKEN.sub(sub, s)
 
@@ -108,9 +114,12 @@ def allowed_values():
 def check_output(files):
     """Every NCC number on the built site must be a value the price list gives, and no [[token]] may be left."""
     vals, bad = allowed_values(), []
+    public = {str(P["publicFrom"][k]) for k in PUBLIC_PRICES}
     for f in files:
         text = open(os.path.join(ROOT, f)).read()
         if "[[" in text and TOKEN.search(text): bad.append(f"{f}: unfilled token {TOKEN.search(text).group(0)}")
+        for m in re.finditer(r'"(?:price|minPrice)": "?([\d.]+)', text):   # schema.org and Obligation Check data
+            if m.group(1) not in public: bad.append(f"{f}: page data gives {m.group(0)}, which is not a public price")
         plain = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[^>]*>(?!\s*window\.NCC_)[\s\S]*?</\1>", " ", text))
         for m in CLAIM.finditer(plain):
             if _allowed(plain, m.start(), m.end()): continue

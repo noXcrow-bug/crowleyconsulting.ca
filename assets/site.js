@@ -278,7 +278,7 @@
     var r = projectRoute(a), L = LEVEL[r.level === 3 && a.p_report !== "recent" ? "3n" : r.level], out = [];
     out.push('<div class="rec"><span class="small">Your result</span><span class="t">' + esc(L[0]) + '</span><p>' + esc(L[1]) + '</p>');
     if (r.level !== "survey") out.push('<p class="small">Under OHSA section 30, before any project starts the owner must find out which designated substances are present and give the list to the contractor before a contract is signed. It applies whatever the building\u2019s age or the job\u2019s size; what changes is how much work it takes.</p>');
-    if (r.report && PRICES[r.report]) { var P = PRICES[r.report]; out.push('<span class="p">' + esc(P[0]) + ': from $' + P[1].toLocaleString("en-CA") + ' <span class="small">CAD before HST, plus samples</span></span><p class="small"><a href="services.html">See the report menu and how samples are priced</a></p>'); }
+    if (r.report && PRICES[r.report]) { var P = PRICES[r.report]; out.push('<span class="p">' + esc(P[0]) + (P[1] ? ': from $' + P[1].toLocaleString("en-CA") + ' <span class="small">CAD before HST, plus samples</span>' : ' <span class="small">Quoted by building size, plus samples</span>') + '</span><p class="small"><a href="services.html">See the report menu and how samples are priced</a></p>'); }
     else if (r.level === "survey") out.push('<span class="p">Full-building DSS from ' + fromPrice("full") + ' <span class="small">CAD before HST, plus samples</span></span><p class="small"><a href="services.html">See the report menu</a></p>');
     else out.push('<p class="small">' + (a.p_report === "recent" ? 'Not sure it does? Book a call and have the report handy; we\u2019ll tell you whether it covers the job.' : 'Book a call and we\u2019ll tell you what the list needs to include for this job.') + '</p>');
     out.push('</div>');
@@ -286,7 +286,7 @@
     if (r.level !== "survey" && a.p_age !== "no") flags.push(["", "In a building built before 1990, assume asbestos-containing materials may be present until sampling shows otherwise."]);
     if (r.level !== "survey" && a.p_age === "no") flags.push(["", "Newer buildings still need a list. Silica is in almost all concrete and masonry, and lead, mercury and other substances turn up in buildings of every age."]);
     if (a.p_work === "demo" && a.p_report === "recent") flags.push(["", "For demolition, the report has to be a destructive pre-demolition survey that opened up walls, floors and ceilings. A regular building survey isn't enough."]);
-    if (a.p_time === "month" && r.level !== 3) flags.push(["", "Timing is tight. A renovation-scope survey takes about " + PUB.taRenoTo + " business days after the site visit, including the lab\u2019s " + PUB.labDays + " business days. Rush lab analysis takes " + PUB.rushDays + " business days at double the sample price. Book the visit now."]);
+    if (a.p_time === "month" && r.level !== 3) flags.push(["", "Timing is tight. A renovation-scope survey takes about " + PUB.taRenoTo + " business days after the site visit, including the lab\u2019s " + PUB.labDays + " business days. Rush lab analysis takes " + PUB.rushDays + " business days and costs extra. Book the visit now."]);
     var role = ROLE[a.p_role];
     return { html: out.join("") + flags.map(function (f) { return '<p class="flag ' + f[0] + '">' + esc(f[1]) + '</p>'; }).join("") + (role && r.level !== "survey" ? '<p>' + role + '</p>' : ''),
       text: { 1: "Project: survey needed", 2: "Project: targeted check", 3: "Project: may be covered", survey: "Project: building survey" }[r.level] + (r.report ? " (" + PRICES[r.report][0] + ")" : "") };
@@ -309,9 +309,9 @@
       html = '<div class="rec"><span class="t">Exposure monitoring: not available yet</span><p>O. Reg. 490/09 asks for a written exposure assessment made with your JHSC, and air monitoring where workers may be exposed. Exposure monitoring is not available yet. Call 519-890-9654 to tell us what you need, and we will contact you when it launches.</p><p><a href="guide-designated-substance-self-check.html">Take the one-page self-check</a></p></div>';
     } else if (r.offer && OFFERS[r.offer]) {
       var T = OFFERS[r.offer];
-      html = '<div class="rec"><span class="small">Recommended for you</span><span class="t">' + esc(T.name) + '</span><span class="p">From $' + T.price.toLocaleString("en-CA") + ' <span class="small">CAD before HST, ' + esc(T.unit) + '</span></span>' +
+      html = '<div class="rec"><span class="small">Recommended for you</span><span class="t">' + esc(T.name) + '</span><span class="p">' + (T.price ? 'From $' + T.price.toLocaleString("en-CA") + ' <span class="small">CAD before HST, ' + esc(T.unit) + '</span>' : esc(T.unit)) + '</span>' +
         '<ul>' + T.inc.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul>' +
-        '<p><a href="' + T.page + '">See the details and prices</a></p></div>' +
+        '<p><a href="' + T.page + '">See the details</a></p></div>' +
         '<div><h3 style="margin-bottom:6px">Your next step: ' + esc(r.entry) + '</h3><p>' + esc(ENTRY_DESC[r.entry]) + '</p></div>';
     }
     var flagHtml = flags.map(function (f) { return '<p class="flag ' + f[0] + '">' + esc(f[1]) + '</p>'; }).join("");
