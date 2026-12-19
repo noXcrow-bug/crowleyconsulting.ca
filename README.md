@@ -20,7 +20,7 @@ Plain HTML, CSS and JavaScript, hosted free on GitHub Pages. No build step is ne
 | `about.html`, `contact.html`, `privacy.html`, `404.html` | Supporting pages |
 | `assets/config.js` | **Your form and booking links go here** |
 | `tools/build.py` | Regenerates every page from one place (copy and contact details). The site quotes only its public "from" prices |
-| `tools/prices.json` | **The only place prices live.** The NCC price list, generated from the Price Guide and checked against it number by number. Never edit by hand |
+| `tools/prices.json` | **The public figures only:** three starting prices, turnarounds and counts, cut from the NCC price list. Never edit by hand, and never put the full list here |
 | `tools/prices.py` | Fills the `[[tokens]]` in the copy from `prices.json`, and runs the two price guards on every build |
 
 ## Settings
@@ -50,5 +50,5 @@ samples". Everything else is by quote. `PUBLIC_PRICES` in `tools/prices.py` hold
 uses any other price.
 
 To change a price: change the Price Guide first, then ask Claude to run the price change routine. It rebuilds the
-price list, copies it here as `tools/prices.json`, rebuilds the site and opens the pull request.
+price list, cuts the public figures into `tools/prices.json`, rebuilds the site and opens the pull request.
 

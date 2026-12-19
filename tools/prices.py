@@ -1,8 +1,8 @@
 """The website's prices, rates and turnarounds: ONE file, tools/prices.json.
 
-tools/prices.json is the NCC price list (the same file NCC Office uses as pricebook.js), generated from the NCC Service
-Menu & Price Guide (NCC-011) and checked number by number against it before it is copied here. Never edit it by hand:
-change the Guide, then ask Claude to "run the price change routine" (project note claude/price-sync.md).
+tools/prices.json holds only the public starting prices, turnarounds and counts. claude/website-prices-build.py cuts it from the
+NCC price list, which comes from the NCC Service Menu & Price Guide (NCC-011). The full list never goes in this public repo.
+Never edit it by hand: change the Guide, then ask Claude to "run the price change routine" (project note claude/price-sync.md).
 
 Copy in tools/build.py and assets/site.js never types a price, rate, turnaround or inclusion count. It writes a token,
 [[name]], and fill() puts the value in at build time. Two guards run on every build and stop it on any problem:
@@ -13,48 +13,30 @@ import json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = json.load(open(os.path.join(ROOT, "tools", "prices.json")))
-assert P.get("schema") == 2 and P.get("stamp", {}).get("pb"), "tools/prices.json is not a schema-2 NCC price list (PB-2026.11g or later)"
+assert P.get("schema") == "public-1", "tools/prices.json must be the public price file (claude/website-prices-build.py), never the full NCC price list: this repo is public"
 
 def money(x):
     x = float(x); return f"${x:,.0f}" if x == int(x) else f"${x:,.2f}"
 def pct(d): return f"{round(d * 100)}%"
 def rng(v, sep="–"): return f"{v[0]}{sep}{v[1]}" if v[0] != v[1] else str(v[0])
-def fee(v): return money(v["from"]) if isinstance(v, dict) else money(v)
 
-S, D, RA, CL, PR = P["sample"], P["dss"], P["reassess"], P["clearance"], P["peer"]
-V = {
- "pb": P["stamp"]["pb"], "hst": pct(P["hst"]), "labDays": str(P["labDays"]), "rushDays": rng(P["rush"]["days"]), "rushDays.to": rng(P["rush"]["days"], " to "),
- "visitDays": str(P["siteVisitDays"]),
- "sample": money(S["bulk"]), "layer": money(S["layer"]), "sample.demo": money(S["demo"]), "layer.demo": money(S["demoLayer"]), "sample.verm": money(S["verm"]),
- "rush.sample": money(S["rushBulk"]), "rush.layer": money(S["rushLayer"]), "rush.demo": money(S["rushDemo"]), "rush.verm": money(S["rushVerm"]),
- "minVisit": money(P["minVisit"]), "freeKm": str(P["travel"]["freeKm"]), "freeMi": str(P["travel"]["freeMi"]), "perKm": money(P["travel"]["perKm"]),
- "afterHours": pct(P["afterHours"]), "overnight": money(P["overnight"]), "binder": money(P["binder"]), "hazAddon": money(P["hazAddon"]),
- "paymentDays": str(P["paymentDays"]), "quoteValidDays": str(P["quoteValidDays"]), "cancelDays": str(RA["cancelNoticeDays"]),
- "classA.m2": f"{P['classes']['A']['m2']:,}", "classA.ft2": f"{P['classes']['A']['ft2']:,}",
- "classB.m2": f"{P['classes']['B']['m2']:,}", "classB.ft2": f"{P['classes']['B']['ft2']:,}", "classC.m2": f"{P['classes']['C']['m2']:,}", "classC.ft2": f"{P['classes']['C']['ft2']:,}",
- "bulk.visit": money(P["bulkSampling"]["visit"]), "bulk.callout": money(P["bulkSampling"]["callout"]),
- "abate.spec": money(P["abatement"]["spec"]), "abate.specDays": str(P["abatement"]["specDays"][0]), "abate.visit": money(P["abatement"]["visit"]), "abate.package": money(P["abatement"]["package"]),
- "clr.small": money(CL["small"]), "clr.mid": money(CL["mid"]), "clr.large": money(CL["large"]), "clr.days": rng(CL["days"]),
- "clr.disturb": money(CL["disturbance"]),
- "mould": money(CL["mould"]), "mould.extra": money(CL["mouldExtra"]), "mould.in": str(CL["mouldIncl"]), "mould.out": str(CL["mouldOut"]),  # post-remediation mould air testing (decision 115); what it covers (decision 152)  # lead wipes: no price until the lab's lead rate is confirmed (decision 109)
- "train.t12": money(P["training"]["type12"]), "train.t12max": str(P["training"]["type12Max"]), "train.aware": money(P["training"]["awareness"]), "train.awaremax": str(P["training"]["awarenessMax"]),
- "peer.daysAB": str(PR["deskDays"]["A"][0]), "peer.daysCD": str(PR["deskDays"]["C"][0]),
-}
-for k in ("reno", "full", "predemo"):
-    V[f"ta.{k}"] = rng(D[k]["days"]); V[f"ta.{k}.to"] = rng(D[k]["days"], " to ")
-    for c in "ABCD": V[f"{k}.{c}"] = fee(D[k]["fee"][c])
-for c in "ABCD":
-    V[f"ra.setup.{c}"] = fee(RA["setup"][c]); V[f"ra.annual.{c}"] = fee(RA["annual"][c])
-    V[f"peer.desk.{c}"] = fee(PR["desk"][c]); V[f"peer.visit.{c}"] = fee(PR["visit"][c])
-for k, v in P["publicFrom"].items(): V[f"from.{k}"] = money(v)
-# ---- which prices the public site may show (Noah, 2026-12-19, decision 173): three starting prices, everything else by quote.
-# Every other money or surcharge token is dropped here, so using one in the copy stops the build. To show another price, add
-# its publicFrom key to PUBLIC_PRICES (ask Noah first).
+# Which prices the public site may show (Noah, 2026-12-19, decisions 173 and 174): three starting prices, everything else by
+# quote. The other prices are not in tools/prices.json at all, because anyone can read this repo. Ask Noah before adding one.
 PUBLIC_PRICES = ("reno", "full", "bulk")
-PUBLIC_TOKENS = {f"from.{k}" for k in PUBLIC_PRICES} | {"bulk.visit"}
-V = {k: v for k, v in V.items() if k in PUBLIC_TOKENS or not (v.startswith("$") or k == "afterHours")}
+F, D, N, T = P["publicFrom"], P["days"], P["counts"], P["travel"]
+assert set(F) == set(PUBLIC_PRICES), "tools/prices.json must hold exactly the public prices: rebuild it with claude/website-prices-build.py"
+V = {
+ "pb": P["stamp"]["pb"], "hst": pct(P["hst"]), "labDays": str(D["lab"]), "rushDays": rng(D["rush"]), "rushDays.to": rng(D["rush"], " to "),
+ "visitDays": str(D["siteVisit"]), "freeKm": str(T["freeKm"]), "freeMi": str(T["freeMi"]),
+ "paymentDays": str(D["payment"]), "quoteValidDays": str(D["quoteValid"]), "cancelDays": str(D["cancelNotice"]),
+ "bulk.visit": money(F["bulk"]), "abate.specDays": str(D["spec"][0]), "clr.days": rng(D["clearance"]),
+ "mould.in": str(N["mouldIndoor"]), "mould.out": str(N["mouldOutdoor"]), "train.t12max": str(N["type12Max"]), "train.awaremax": str(N["awarenessMax"]),
+ "peer.daysAB": str(D["peerAB"][0]), "peer.daysCD": str(D["peerCD"][0]),
+}
+for k in ("reno", "full", "predemo"): V[f"ta.{k}"] = rng(D[k]); V[f"ta.{k}.to"] = rng(D[k], " to ")
+for k, v in F.items(): V[f"from.{k}"] = money(v)
 # numbers the code needs as numbers (schema.org prices, the Obligation Check); None = quoted, no price shown
-NUM = {"from": {k: (v if k in PUBLIC_PRICES else None) for k, v in {**P["publicFrom"], "mould": CL["mould"]}.items()}}
+NUM = {"from": {k: F.get(k) for k in ("reno", "full", "predemo", "bulk", "reassess", "abatement", "clearance", "mould", "training", "peer")}}
 
 TOKEN = re.compile(r"\[\[(pl:)?([\w.]+)\]\]")
 def fill(s):
